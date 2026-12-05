@@ -777,23 +777,8 @@ void MainWindow::startConnectionServices()
     }
     m_connectionServicesStarted = true;
 
-    if (isInternetMode()) {
-        QTimer::singleShot(300, this, [this] {
-            m_internetRelay->connectToServer(m_settings.internetServerHost,
-                                             static_cast<quint16>(m_settings.internetServerPort));
-            if (!m_settings.internetAuthToken.isEmpty()) {
-                m_internetRelay->resume(m_settings.internetAuthToken);
-            } else {
-                showInternetSignInDialog();
-            }
-        });
-    } else {
-        QTimer::singleShot(300, m_chatService, &LanChatService::start);
-    }
+    QTimer::singleShot(300, m_chatService, &LanChatService::start);
     QTimer::singleShot(2200, this, [this] {
-        if (isInternetMode()) {
-            return;
-        }
         const QStringList addresses = rememberedPeerAddresses();
         if (!addresses.isEmpty()) {
             startBackgroundConnectionAttempts(addresses,
@@ -4750,15 +4735,6 @@ void MainWindow::updateNetworkStatus()
         return;
     }
 
-    if (isInternetMode()) {
-        const QString state = m_internetRelay->isAuthenticated() ? tr("Server connected") : tr("Server unavailable");
-        m_networkStatus->setText(tr("Internet Mode  |  %1").arg(state));
-        m_networkStatus->setToolTip(m_internetRelay->isAuthenticated()
-                                        ? tr("Connected to the Blinq Internet server.")
-                                        : tr("The Blinq Internet server is not connected. If it is unavailable, Blinq Messenger will switch to LAN Mode."));
-        return;
-    }
-
     const QString discovery = m_chatService->discoveryAvailable() ? tr("Discovery OK") : tr("Discovery unavailable");
     const QString tcp = m_chatService->directTcpPort() > 0
                             ? tr("TCP %1").arg(m_chatService->directTcpPort())
@@ -4867,9 +4843,7 @@ bool MainWindow::clearUnreadForPeer(const QString &peerId)
 void MainWindow::updateTrayTooltip()
 {
     if (m_trayIcon) {
-        m_trayIcon->setToolTip(isInternetMode()
-                                   ? tr("Blinq Messenger - %1").arg(m_settings.internetBlinqId.isEmpty() ? tr("Internet Mode") : m_settings.internetBlinqId)
-                                   : tr("Blinq Messenger - %1").arg(m_chatService->localStatus()));
+        m_trayIcon->setToolTip(tr("Blinq Messenger - %1").arg(m_chatService->localStatus()));
     }
 }
 
