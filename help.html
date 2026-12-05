@@ -159,7 +159,7 @@
       <img src="assets/appicon.ico" alt="Blinq Messenger icon">
       <div>
         <h1>Blinq Messenger Help</h1>
-        <p class="subtitle">A freeware LAN and Internet messenger.</p>
+        <p class="subtitle">A freeware local-network messenger.</p>
       </div>
     </header>
 
@@ -170,7 +170,6 @@
       <a href="#files">Files</a>
       <a href="#drawing">Drawing</a>
       <a href="#groups">Groups</a>
-      <a href="#internet">Internet</a>
       <a href="#themes">Themes</a>
       <a href="#network">Network</a>
       <a href="#settings">Settings</a>
@@ -184,7 +183,7 @@
       <div class="grid">
         <div class="card">
           <h3>1. Open Blinq Messenger</h3>
-          <p>Run Blinq Messenger on two or more computers connected to the same private Wi-Fi or Ethernet network, or switch to Internet Mode to use a Blinq account with approved remote contacts.</p>
+          <p>Run Blinq Messenger on two or more computers connected to the same private Wi-Fi or Ethernet network.</p>
         </div>
         <div class="card">
           <h3>2. Allow the firewall prompt</h3>
@@ -192,14 +191,14 @@
         </div>
         <div class="card">
           <h3>3. Find contacts</h3>
-          <p>In LAN Mode, contacts appear automatically when they are running Blinq Messenger on the same LAN and are not Invisible. In Internet Mode, add contacts by Blinq ID.</p>
+          <p>Contacts appear automatically when other Blinq Messenger users are running on the same LAN and are not Invisible.</p>
         </div>
         <div class="card">
           <h3>4. Start chatting</h3>
           <p>Double-click a contact, or right-click and choose <code>Open Chat</code>.</p>
         </div>
       </div>
-      <div class="callout">LAN Mode discovers peers locally and sends messages directly between devices whenever possible. Internet Mode uses the Blinq Internet service for account-based remote private chat.</div>
+      <div class="callout">Blinq Messenger discovers peers on your local network and communicates directly between devices whenever possible.</div>
     </section>
 
     <section id="profile">
@@ -217,7 +216,7 @@
     <section id="chat">
       <h2>Private and Public Chat</h2>
       <div class="feature-list">
-        <div class="feature"><strong>Private chat</strong><br>Double-click a contact, type a message, and press Enter or click Send. Private chat works in LAN Mode and Internet Mode.</div>
+        <div class="feature"><strong>Private chat</strong><br>Double-click a contact, type a message, and press Enter or click Send. Private chat works between users on the same local network.</div>
         <div class="feature"><strong>Public chat</strong><br>Use <code>Chat &gt; Public Chat</code> for a LAN-wide room. Public chat is a LAN Mode feature.</div>
         <div class="feature"><strong>Rich messages</strong><br>Use the rich-message button to style text with font, size, bold, italic, underline, and color.</div>
         <div class="feature"><strong>Emoji</strong><br>Use the emoji button to insert expressive characters into chat.</div>
@@ -254,25 +253,9 @@
       <p>The contact list is organized into Favorites, custom groups, Online, Away / Idle, Busy, and Offline.</p>
       <ul>
         <li>Right-click a contact to open chat, view contact info, send a file, whistle, favorite, move to a group, clear history, or block.</li>
-        <li>In Internet Mode, right-click a contact and choose <code>Delete Chat</code> to remove the local chat history, or <code>Delete Contact</code> to remove the contact and your chat with them.</li>
         <li>Drag contacts between custom groups.</li>
         <li>Use <code>Chat &gt; Manage Contact Groups...</code> to create, rename, or delete custom groups.</li>
         <li>Blocked users are hidden and their messages/files/public chat posts are ignored.</li>
-      </ul>
-    </section>
-
-    <section id="internet">
-      <h2>Internet Mode</h2>
-      <p>Internet Mode lets you sign in with a Blinq ID and chat privately with approved contacts through the Blinq Internet service.</p>
-      <ul>
-        <li>Use <code>Profile &gt; Switch to Internet Mode</code> to sign in or create a Blinq account.</li>
-        <li>Use <code>Profile &gt; Sign Out</code> when you want to disconnect this computer from your Blinq account.</li>
-        <li>Use <code>Forgot password?</code> on the sign-in window to reset your password with your recovery email.</li>
-        <li>Use <code>Chat &gt; Add Contact...</code> to search by display name or Blinq ID, or to add someone directly when you already know their full Blinq ID.</li>
-        <li>Internet contacts can exchange private messages, images, typing state, read receipts, whistles, profile details, and presence when the server is reachable.</li>
-        <li>Use <code>Profile &gt; Settings</code> and turn off <code>Allow people to find me in Internet search</code> if you only want people to add you when you share your Blinq ID yourself.</li>
-        <li>LAN-only tools such as Public Chat, Direct Connect by IP, LAN groups, subnet scan, and firewall helpers are available in LAN Mode.</li>
-        <li>If the Internet server is unavailable, Blinq Messenger can return to LAN Mode so local chat remains usable.</li>
       </ul>
     </section>
 
@@ -286,9 +269,7 @@
       <h2>Settings and Tray</h2>
       <ul>
         <li>Open <code>Profile &gt; Settings</code> to adjust behavior, sounds, notifications, history, startup, and blocked users.</li>
-        <li>In Internet Mode, use Settings to change your Blinq password, recovery email, or sign out.</li>
         <li>Enable <code>Hide my typing indicator</code> if you do not want contacts to see when you are typing.</li>
-        <li>Disable <code>Allow people to find me in Internet search</code> to opt out of Internet Mode account discovery.</li>
         <li>Enable <code>Send an away auto-reply</code> to reply once every few minutes per contact while your status is Away, Busy, Idle, or a custom status.</li>
         <li>Blinq Messenger can keep running in the system tray near the clock.</li>
       </ul>
@@ -307,7 +288,7 @@
 
     <section id="network">
       <h2>Network and Ports</h2>
-      <p>In LAN Mode, Blinq Messenger uses a local UDP discovery channel to find nearby users, then direct TCP connections for private messages, file transfers, drawings, and direct-connect handshakes. In Internet Mode, private chat uses the configured Blinq Internet server.</p>
+      <p>Blinq Messenger uses a local UDP discovery channel to find nearby users, then direct TCP connections for private messages, file transfers, drawings, and direct-connect handshakes.</p>
       <ul>
         <li>Use <code>Chat &gt; Network Diagnostics</code> to see the actual LAN discovery state and the TCP port this copy of Blinq Messenger is using right now.</li>
         <li>Use <code>Chat &gt; Refresh Connection</code> if the app was suspended, the network changed, or contacts stop updating.</li>
@@ -330,11 +311,11 @@
       </details>
       <details>
         <summary>Does Blinq Messenger use a server?</summary>
-        <p>LAN Mode does not require a central chat server for local discovery and peer-to-peer communication. Internet Mode uses the Blinq Internet service for account-based remote private chat.</p>
+        <p>Blinq Messenger does not require a central chat server for local discovery and peer-to-peer communication.</p>
       </details>
       <details>
         <summary>Can I chat with someone outside my LAN?</summary>
-        <p>Yes. Switch to Internet Mode, sign in with a Blinq ID, and add the other person as a contact. Direct Connect by IP is still a LAN Mode fallback for reachable local networks when broadcast discovery is blocked.</p>
+        <p>Yes. Blinq Messenger is designed for users on the same local network. Direct Connect by IP is available when broadcast discovery is blocked.</p>
       </details>
       <details>
         <summary>What happens if a port is already in use?</summary>
@@ -346,7 +327,7 @@
       </details>
       <details>
         <summary>What is the difference between Delete Chat and Delete Contact?</summary>
-        <p>Delete Chat removes the saved conversation on this computer. Delete Contact in Internet Mode removes the contact and also deletes your local chat with them.</p>
+        <p>Clear History removes the saved conversation on this computer. Removing a contact from the local list does not affect the other user's device.</p>
       </details>
       <details>
         <summary>Why does Blinq remember contacts?</summary>
@@ -366,7 +347,7 @@
       </details>
       <details>
         <summary>What does Invisible do?</summary>
-        <p>In LAN Mode, Invisible stops announcing you on the LAN. Contacts that already know your address may still be able to message you directly. In Internet Mode, presence is sent through your account connection.</p>
+        <p>Invisible stops announcing you on the LAN. Contacts that already know your address may still be able to message you directly.</p>
       </details>
       <details>
         <summary>Why does my status become Idle?</summary>
@@ -374,20 +355,20 @@
       </details>
       <details>
         <summary>Is my chat moderated or stored by Exe Innovate?</summary>
-        <p>Blinq Messenger does not moderate your conversations. LAN Mode chats are local/direct. Internet Mode depends on the Blinq Internet service for account-based delivery, and users remain responsible for what they send and receive.</p>
+        <p>Blinq Messenger does not moderate your conversations. Chats are local/direct, and users remain responsible for what they send and receive.</p>
       </details>
     </section>
 
     <section id="license">
       <h2>License and Responsible Use</h2>
       <h3>Blinq Messenger Freeware License</h3>
-      <p>Blinq Messenger is provided as freeware by Exe Innovate. You may use the application to communicate, share messages, send files, and use LAN or Internet chat features for personal or business work.</p>
+      <p>Blinq Messenger is provided as freeware by Exe Innovate. You may use the application to communicate and share messages and files with other users on your local network.</p>
       <h3>Responsible use</h3>
       <p>You are responsible for the messages, files, images, drawings, profile information, and other content you send or receive with the application. Do not use Blinq Messenger to harass, impersonate, distribute illegal content, invade privacy, violate workplace or school rules, or break any applicable law.</p>
       <p>Exe Innovate is not responsible for how users choose to use the application, for content exchanged between users, or for consequences caused by misuse, unauthorized sharing, offensive messages, unsafe files, or communication with unintended recipients.</p>
-      <h3>Network, accounts, and privacy</h3>
+      <h3>Network and privacy</h3>
       <p>LAN Mode is designed for local-network communication and peer discovery. Users are responsible for choosing trusted networks, configuring firewall rules, and verifying who they communicate with.</p>
-      <p>Internet Mode uses a Blinq account and server connection to reach approved contacts outside the LAN. Users are responsible for protecting their account credentials, choosing contacts carefully, and following applicable rules for remote communication.</p>
+      <p>Blinq Messenger uses local-network discovery and peer-to-peer connections. Users are responsible for choosing trusted networks, configuring firewall rules, and verifying who they communicate with.</p>
       <h3>Files and security</h3>
       <p>Always be careful with files received from other users. Exe Innovate is not responsible for data loss, malware, unwanted files, disclosure of private information, or damage caused by files, images, links, or content exchanged through the app.</p>
       <h3>Included components</h3>

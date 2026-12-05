@@ -1,6 +1,6 @@
 Blinq Messenger Freeware License
 
-Blinq Messenger is provided as freeware by Exe Innovate. You may use the application to communicate, share messages, send files, and use LAN or Internet chat features for personal or business work.
+Blinq Messenger is provided as freeware by Exe Innovate. You may use the application to communicate and share messages and files with other users on your local network.
 
 Responsible use
 
@@ -8,11 +8,11 @@ You are responsible for the messages, files, images, drawings, profile informati
 
 Exe Innovate is not responsible for how users choose to use the application, for content exchanged between users, or for consequences caused by misuse, unauthorized sharing, offensive messages, unsafe files, or communication with unintended recipients.
 
-Network, accounts, and privacy
+Network and privacy
 
 LAN Mode is designed for local-network communication and peer discovery. Users are responsible for choosing trusted networks, configuring firewall rules, and verifying who they communicate with.
 
-Internet Mode uses a Blinq account and server connection to reach approved contacts outside the LAN. Users are responsible for protecting their account credentials, choosing contacts carefully, and following applicable rules for remote communication.
+Blinq Messenger uses local-network discovery and peer-to-peer connections. Users are responsible for choosing trusted networks, configuring firewall rules, and verifying who they communicate with.
 
 Files and security
 

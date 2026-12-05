@@ -1,11 +1,10 @@
 # Blinq Messenger
 
-Blinq Messenger is a Windows Qt messenger for local LAN chat and account-based Internet Mode chat.
+Blinq Messenger is a Windows Qt messenger for local-network chat.
 
 ## Features
 
 - LAN Mode contact discovery and private chat.
-- Internet Mode sign-in, contact search, presence, private messages, queued offline text messages, typing state, read receipts, and account controls.
 - Public LAN chat, file sending, inline images, drawing pad, whistles, custom themes, blocked users, favorites, and contact groups.
 - First-run welcome window, help page, installer license, update checker, and backup/restore for settings and chat history.
 
@@ -58,20 +57,6 @@ Example:
 }
 ```
 
-## Server
-
-The Internet Mode server source is in:
-
-```text
-deploy/blinq-server/server.js
-```
-
-After server changes, deploy it to the VPS and restart the service:
-
-```cmd
-scp deploy\blinq-server\server.js root@<vps-ip>:/opt/blinq-server/server.js
-ssh root@<vps-ip> "chown blinq:blinq /opt/blinq-server/server.js && systemctl restart blinq-server"
-```
 
 ## License
 
