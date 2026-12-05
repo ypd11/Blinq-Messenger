@@ -41,7 +41,6 @@ public:
     void setHistoryEnabled(bool enabled);
     void setEphemeralModeEnabled(bool enabled);
     void setQueuedMessageCount(int count);
-    void setImageAttachmentsOnly(bool enabled);
     void clearHistory();
     void addTransferUi(const QString &fileId, const QString &fileName, int totalChunks, bool isSending);
     void updateTransferUi(const QString &fileId, int currentChunk);
@@ -133,7 +132,6 @@ private:
     bool m_baseHistoryEnabled = true;
     bool m_historyEnabled = true;
     bool m_ephemeralModeEnabled = false;
-    bool m_imageAttachmentsOnly = false;
 
     struct TransferUi {
         QWidget *row;

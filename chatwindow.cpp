@@ -499,14 +499,6 @@ void ChatWindow::appendOutgoingFile(const QString &fileName, const QString &file
     appendSystemMessage(tr("Sent file: %1").arg(fileName));
 }
 
-void ChatWindow::setImageAttachmentsOnly(bool enabled)
-{
-    m_imageAttachmentsOnly = enabled;
-    if (m_fileButton) {
-        m_fileButton->setToolTip(enabled ? tr("Send image") : tr("Send file"));
-    }
-}
-
 bool ChatWindow::shouldNotifyForIncoming() const
 {
     return !isVisible() || isMinimized() || !isActiveWindow();
@@ -902,13 +894,7 @@ void ChatWindow::connectSignals()
     connect(m_transcript, &QTextBrowser::anchorClicked, this, &ChatWindow::handleTranscriptLink);
 
     connect(m_fileButton, &QPushButton::clicked, this, [this] {
-        const QString filter = m_imageAttachmentsOnly
-                                   ? tr("Images (*.png *.jpg *.jpeg *.gif *.webp *.bmp)")
-                                   : QString();
-        const QString filePath = QFileDialog::getOpenFileName(this,
-                                                              m_imageAttachmentsOnly ? tr("Send Image") : tr("Send File"),
-                                                              QString(),
-                                                              filter);
+        const QString filePath = QFileDialog::getOpenFileName(this, tr("Send File"));
         if (!filePath.isEmpty()) {
             emit sendFileRequested(m_peerId, filePath);
         }

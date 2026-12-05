@@ -1,7 +1,6 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
 #include "chatwindow.h"
-#include "internetrelayservice.h"
 #include "lanchatservice.h"
 #include "publicchatwindow.h"
 #include "windowsmediawatcher.h"
@@ -11,7 +10,6 @@
 #include <QApplication>
 #include <QAbstractItemView>
 #include <QAbstractSocket>
-#include <QBuffer>
 #include <QClipboard>
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -376,22 +374,6 @@ QByteArray cryptLocalSettingsBytes(const QByteArray &data)
     return result;
 }
 
-QString encryptLocalSecret(const QString &secret)
-{
-    if (secret.isEmpty()) {
-        return QString();
-    }
-    return QString::fromLatin1(cryptLocalSettingsBytes(secret.toUtf8()).toBase64());
-}
-
-QString decryptLocalSecret(const QString &stored)
-{
-    if (stored.isEmpty()) {
-        return QString();
-    }
-    return QString::fromUtf8(cryptLocalSettingsBytes(QByteArray::fromBase64(stored.toLatin1())));
-}
-
 bool isNewerVersion(const QString &latest, const QString &current)
 {
     const QVersionNumber latestVersion = QVersionNumber::fromString(latest.trimmed());
@@ -696,15 +678,9 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
     , m_chatService(new LanChatService(this))
-    , m_internetRelay(new InternetRelayService(this))
 {
     ui->setupUi(this);
     loadSettings();
-    if (isInternetMode()) {
-        m_peers.clear();
-        m_knownPeers.clear();
-        m_offlineMessages.clear();
-    }
     QSettings themeSettings(QStringLiteral("Exe Innovate"), QStringLiteral("Blinq Messenger"));
     m_chatService->setLocalThemeColor(appThemeForKey(themeSettings.value(QStringLiteral("app/themeName"), QStringLiteral("msnBlue")).toString()).accent);
     buildUi();
@@ -736,14 +712,8 @@ MainWindow::MainWindow(QWidget *parent)
         }
         if (!showMedia) {
             m_chatService->setLocalPersonalMessage(m_manualPersonalMessage);
-            if (isInternetMode() && m_internetRelay->isAuthenticated()) {
-                m_internetRelay->setPresence(m_statusCombo->currentText(), m_manualPersonalMessage);
-            }
         } else {
             m_chatService->setLocalPersonalMessage(tr("Now playing: %1").arg(m_currentMediaText));
-            if (isInternetMode() && m_internetRelay->isAuthenticated()) {
-                m_internetRelay->setPresence(m_statusCombo->currentText(), tr("Now playing: %1").arg(m_currentMediaText));
-            }
         }
     });
     m_mediaWatcher->start();
@@ -1146,12 +1116,6 @@ void MainWindow::buildMenus()
         settings.remove(QStringLiteral("app/themeGradient"));
         settings.remove(QStringLiteral("app/customThemeColor"));
         m_chatService->setLocalThemeColor(appThemeForKey(themeKey).accent);
-        if (isInternetMode() && m_internetRelay->isAuthenticated()) {
-            const QString displayName = m_settings.internetDisplayName.isEmpty()
-                                            ? m_internetRelay->self().displayName
-                                            : m_settings.internetDisplayName;
-            m_internetRelay->setProfile(displayName, QByteArray(), appThemeForKey(themeKey).accent);
-        }
         applyTheme();
     });
     connect(copyInviteAction, &QAction::triggered, this, &MainWindow::showConnectionInviteDialog);
@@ -1171,10 +1135,7 @@ void MainWindow::buildTrayIcon()
     m_trayMenu = new QMenu(this);
     auto *showAction = m_trayMenu->addAction(QIcon(QStringLiteral(":/icons/assets/appicon.ico")), tr("Show Blinq Messenger"));
     auto *refreshConnectionAction = m_trayMenu->addAction(QIcon(QStringLiteral(":/icons/assets/reconnect.png")), tr("Refresh Connection"));
-    QAction *connectionInfoAction = nullptr;
-    if (!isInternetMode()) {
-        connectionInfoAction = m_trayMenu->addAction(QIcon(QStringLiteral(":/icons/assets/connection_info.png")), tr("Network Diagnostics"));
-    }
+    auto *connectionInfoAction = m_trayMenu->addAction(QIcon(QStringLiteral(":/icons/assets/connection_info.png")), tr("Network Diagnostics"));
     auto *settingsAction = m_trayMenu->addAction(QIcon(QStringLiteral(":/icons/assets/settings.png")), tr("Settings"));
     auto *statusMenu = m_trayMenu->addMenu(tr("Status"));
     const QStringList statuses = {tr("Available"), tr("Busy"), tr("Away"), tr("Do Not Disturb"), tr("Invisible")};
@@ -1211,9 +1172,7 @@ void MainWindow::buildTrayIcon()
         showFromTray();
     });
     connect(refreshConnectionAction, &QAction::triggered, this, &MainWindow::refreshConnection);
-    if (connectionInfoAction) {
-        connect(connectionInfoAction, &QAction::triggered, this, &MainWindow::showConnectionInfo);
-    }
+    connect(connectionInfoAction, &QAction::triggered, this, &MainWindow::showConnectionInfo);
     connect(settingsAction, &QAction::triggered, this, &MainWindow::showSettings);
     connect(quitAction, &QAction::triggered, this, [this] {
         m_reallyQuit = true;
@@ -1236,11 +1195,6 @@ void MainWindow::buildTrayIcon()
 void MainWindow::connectSignals()
 {
     connect(m_statusCombo, &QComboBox::currentTextChanged, m_chatService, &LanChatService::setLocalStatus);
-    connect(m_statusCombo, &QComboBox::currentTextChanged, this, [this](const QString &status) {
-        if (isInternetMode() && m_internetRelay->isAuthenticated()) {
-            m_internetRelay->setPresence(status, m_manualPersonalMessage);
-        }
-    });
     if (auto *pmEdit = findChild<QLineEdit*>(QStringLiteral("LocalPersonalMessageEdit"))) {
         connect(pmEdit, &QLineEdit::editingFinished, this, [this, pmEdit] {
             m_manualPersonalMessage = pmEdit->text().trimmed();
@@ -1251,9 +1205,6 @@ void MainWindow::connectSignals()
             saveSettings();
             if (m_currentMediaText.isEmpty()) {
                 m_chatService->setLocalPersonalMessage(m_manualPersonalMessage);
-            }
-            if (isInternetMode() && m_internetRelay->isAuthenticated()) {
-                m_internetRelay->setPresence(m_statusCombo->currentText(), m_manualPersonalMessage);
             }
         });
         connect(pmEdit, &QLineEdit::returnPressed, pmEdit, &QLineEdit::clearFocus);
@@ -1569,9 +1520,6 @@ void MainWindow::closeEvent(QCloseEvent *event)
         saveSettings();
         if (m_currentMediaText.isEmpty() || !m_settings.showPlayingInfo) {
             m_chatService->setLocalPersonalMessage(m_manualPersonalMessage);
-            if (isInternetMode() && m_internetRelay->isAuthenticated()) {
-                m_internetRelay->setPresence(m_statusCombo->currentText(), m_manualPersonalMessage);
-            }
         }
     }
     if (m_reallyQuit || !m_settings.minimizeToTray || !m_trayIcon || !m_trayIcon->isVisible()) {
@@ -1606,26 +1554,6 @@ void MainWindow::loadSettings()
         m_settings.awayAutoReplyMessage = tr("I'm away right now. I'll reply when I'm back.");
     }
     m_manualPersonalMessage = settings.value(QStringLiteral("app/manualPersonalMessage")).toString();
-    // Blinq Messenger is LAN-only. Ignore any legacy Internet Mode preference.
-    m_settings.internetServerHost = settings.value(QStringLiteral("internet/serverHost"), QStringLiteral("66.154.104.66")).toString();
-    m_settings.internetServerPort = settings.value(QStringLiteral("internet/serverPort"), 45476).toInt();
-    if (m_settings.internetServerPort < 1 || m_settings.internetServerPort > 65535) {
-        m_settings.internetServerPort = 45476;
-    }
-    m_settings.internetAuthToken = decryptLocalSecret(settings.value(QStringLiteral("internet/authTokenEncrypted")).toString());
-    if (m_settings.internetAuthToken.isEmpty()) {
-        m_settings.internetAuthToken = settings.value(QStringLiteral("internet/authToken")).toString();
-        if (!m_settings.internetAuthToken.isEmpty()) {
-            settings.setValue(QStringLiteral("internet/authTokenEncrypted"), encryptLocalSecret(m_settings.internetAuthToken));
-            settings.remove(QStringLiteral("internet/authToken"));
-        }
-    }
-    m_settings.internetBlinqId = settings.value(QStringLiteral("internet/blinqId")).toString();
-    m_settings.internetDisplayName = settings.value(QStringLiteral("internet/displayName")).toString();
-    m_internetAvatarData = settings.value(QStringLiteral("internet/avatar")).toByteArray();
-    if (m_internetAvatarData.isEmpty()) {
-        m_internetAvatarData = settings.value(QStringLiteral("profile/avatar")).toByteArray();
-    }
     m_settings.manualPeerAddresses = settings.value(QStringLiteral("app/manualPeerAddresses")).toStringList();
     m_settings.manualPeerAddresses.removeDuplicates();
     const QStringList blockedPeers = settings.value(QStringLiteral("app/blockedPeers")).toStringList();
@@ -1656,10 +1584,8 @@ void MainWindow::loadSettings()
             m_peerGroups.insert(peerId, groupName);
         }
     }
-    if (!isInternetMode()) {
-        loadKnownPeers(settings);
-        loadOfflineMessages(settings);
-    }
+    loadKnownPeers(settings);
+    loadOfflineMessages(settings);
     if (m_settings.clearPrivateChatsOnClose) {
         clearSavedPrivateChatHistory();
     }
@@ -1682,17 +1608,6 @@ void MainWindow::saveSettings() const
     settings.setValue(QStringLiteral("app/awayAutoReply"), m_settings.awayAutoReply);
     settings.setValue(QStringLiteral("app/awayAutoReplyMessage"), m_settings.awayAutoReplyMessage);
     settings.setValue(QStringLiteral("app/manualPersonalMessage"), m_manualPersonalMessage);
-    settings.setValue(QStringLiteral("internet/serverHost"), m_settings.internetServerHost);
-    settings.setValue(QStringLiteral("internet/serverPort"), m_settings.internetServerPort);
-    if (m_settings.internetAuthToken.isEmpty()) {
-        settings.remove(QStringLiteral("internet/authTokenEncrypted"));
-    } else {
-        settings.setValue(QStringLiteral("internet/authTokenEncrypted"), encryptLocalSecret(m_settings.internetAuthToken));
-    }
-    settings.remove(QStringLiteral("internet/authToken"));
-    settings.setValue(QStringLiteral("internet/blinqId"), m_settings.internetBlinqId);
-    settings.setValue(QStringLiteral("internet/displayName"), m_settings.internetDisplayName);
-    settings.setValue(QStringLiteral("internet/avatar"), m_internetAvatarData);
     settings.setValue(QStringLiteral("app/manualPeerAddresses"), m_settings.manualPeerAddresses);
     settings.remove(QStringLiteral("app/allowPublicPrivateChatRequests"));
     settings.remove(QStringLiteral("app/privateChatTrustLevel"));
@@ -1717,10 +1632,8 @@ void MainWindow::saveSettings() const
     for (auto it = m_peerGroups.constBegin(); it != m_peerGroups.constEnd(); ++it) {
         settings.setValue(QStringLiteral("app/peerGroups/%1").arg(it.key()), it.value());
     }
-    if (!isInternetMode()) {
-        saveKnownPeers(settings);
-        saveOfflineMessages(settings);
-    }
+    saveKnownPeers(settings);
+    saveOfflineMessages(settings);
     applyLaunchWithWindowsSetting();
 }
 
@@ -2007,21 +1920,9 @@ void MainWindow::changeDisplayName()
     dialog.setWindowTitle(tr("Display Name"));
     dialog.setLabelText(tr("What name do you want to go by?"));
     dialog.setTextEchoMode(QLineEdit::Normal);
-    dialog.setTextValue(isInternetMode()
-                            ? (m_settings.internetDisplayName.isEmpty() ? m_internetRelay->self().displayName : m_settings.internetDisplayName)
-                            : m_chatService->localName());
+    dialog.setTextValue(m_chatService->localName());
     dialog.resize(width(), 160);
     if (dialog.exec() == QDialog::Accepted) {
-        if (isInternetMode()) {
-            const QString name = dialog.textValue().trimmed();
-            if (!name.isEmpty()) {
-                m_settings.internetDisplayName = name;
-                saveSettings();
-                m_internetRelay->setProfile(name, QByteArray());
-                updateLocalProfile();
-            }
-            return;
-        }
         m_chatService->setLocalName(dialog.textValue());
         updateLocalProfile();
     }
@@ -2034,29 +1935,6 @@ void MainWindow::setAvatar()
                                                       QString(),
                                                       tr("Images (*.png *.jpg *.jpeg *.bmp)"));
     if (path.isEmpty()) {
-        return;
-    }
-
-    if (isInternetMode()) {
-        QImage image(path);
-        if (image.isNull()) {
-            statusBar()->showMessage(tr("Could not load that avatar image."), 7000);
-            return;
-        }
-        const int squareSize = qMin(image.width(), image.height());
-        const QRect cropRect((image.width() - squareSize) / 2, (image.height() - squareSize) / 2, squareSize, squareSize);
-        image = image.copy(cropRect).scaled(96, 96, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-        QByteArray bytes;
-        QBuffer buffer(&bytes);
-        buffer.open(QIODevice::WriteOnly);
-        image.save(&buffer, "PNG");
-        m_internetAvatarData = bytes;
-        QSettings settings(QStringLiteral("Exe Innovate"), QStringLiteral("Blinq Messenger"));
-        settings.setValue(QStringLiteral("internet/avatar"), m_internetAvatarData);
-        QSettings themeSettings(QStringLiteral("Exe Innovate"), QStringLiteral("Blinq Messenger"));
-        const QString themeKey = themeSettings.value(QStringLiteral("app/themeName"), QStringLiteral("msnBlue")).toString();
-        m_internetRelay->setProfile(m_settings.internetDisplayName, bytes, appThemeForKey(themeKey).accent);
-        updateLocalProfile();
         return;
     }
 
@@ -2075,89 +1953,6 @@ void MainWindow::updatePublicChatParticipants()
         }
         m_publicChatWindow->setParticipants(participants);
     }
-}
-
-void MainWindow::rebuildInternetContacts()
-{
-    if (!isInternetMode()) {
-        return;
-    }
-
-    QSet<QString> previousPeerIds;
-    for (auto it = m_internetPeers.constBegin(); it != m_internetPeers.constEnd(); ++it) {
-        previousPeerIds.insert(it.key());
-    }
-    QSet<QString> currentPeerIds;
-    m_peers.clear();
-    m_knownPeers.clear();
-    m_internetPeers.clear();
-    for (const InternetRelayPeer &internetPeer : m_internetRelay->contacts()) {
-        currentPeerIds.insert(internetPeer.id);
-        upsertInternetPeer(internetPeer);
-    }
-    for (const QString &removedPeerId : previousPeerIds) {
-        if (currentPeerIds.contains(removedPeerId)) {
-            continue;
-        }
-        m_favoritePeers.remove(removedPeerId);
-        m_peerGroups.remove(removedPeerId);
-        clearUnreadForPeer(removedPeerId);
-        if (auto *window = m_chatWindows.take(removedPeerId)) {
-            window->close();
-            window->deleteLater();
-        }
-    }
-    rebuildContactList();
-    updateEmptyContactsLabel();
-    updateContactsLabel();
-}
-
-void MainWindow::upsertInternetPeer(const InternetRelayPeer &internetPeer)
-{
-    if (internetPeer.id.isEmpty()) {
-        return;
-    }
-    m_internetPeers.insert(internetPeer.id, internetPeer);
-    const ChatPeer peer = chatPeerFromInternetPeer(internetPeer);
-    m_knownPeers.insert(peer.id, peer);
-    if (peer.status != tr("Offline")) {
-        m_peers.insert(peer.id, peer);
-    } else {
-        m_peers.remove(peer.id);
-    }
-    if (auto *window = m_chatWindows.value(peer.id, nullptr)) {
-        window->setPeerDetails(peer.name, peer.status, peer.avatarData, peer.lastSeen, QColor(peer.themeColor));
-    }
-}
-
-bool MainWindow::isInternetMode() const
-{
-    return false;
-}
-
-bool MainWindow::isInternetPeer(const QString &peerId) const
-{
-    return isInternetMode() && m_internetPeers.contains(peerId);
-}
-
-ChatPeer MainWindow::chatPeerFromInternetPeer(const InternetRelayPeer &internetPeer) const
-{
-    ChatPeer peer;
-    peer.id = internetPeer.id;
-    peer.name = internetPeer.displayName.isEmpty() ? internetPeer.blinqId : internetPeer.displayName;
-    peer.status = internetPeer.status.isEmpty() ? tr("Offline") : internetPeer.status;
-    peer.personalMessage = peer.status == tr("Offline")
-                               ? QString()
-                               : (internetPeer.personalMessage.isEmpty() ? internetPeer.blinqId : internetPeer.personalMessage);
-    peer.themeColor = internetPeer.themeColor;
-    peer.avatarData = QByteArray::fromBase64(internetPeer.avatar.toLatin1());
-    peer.lastSeen = QDateTime::fromString(internetPeer.lastSeenAt, Qt::ISODate);
-    if (!peer.lastSeen.isValid() && peer.status != tr("Offline")) {
-        peer.lastSeen = QDateTime::currentDateTimeUtc();
-    }
-    peer.protocolVersion = 100;
-    peer.publicChatOpen = false;
-    return peer;
 }
 
 void MainWindow::queueOfflineMessage(const QString &peerId, const QString &message, bool isHtml)
@@ -2722,11 +2517,7 @@ void MainWindow::sendPendingReadReceipts(const QString &peerId)
 {
     const QStringList messageIds = m_pendingReadReceipts.take(peerId);
     for (const QString &messageId : messageIds) {
-        if (isInternetPeer(peerId)) {
-            m_internetRelay->sendReceipt(peerId, messageId, QStringLiteral("Read"));
-        } else {
-            m_chatService->sendMessageReceipt(peerId, messageId, QStringLiteral("Read"));
-        }
+        m_chatService->sendMessageReceipt(peerId, messageId, QStringLiteral("Read"));
     }
 }
 
@@ -2814,11 +2605,6 @@ void MainWindow::showSettings()
     const bool wasHidingTypingIndicator = previousSettings.hideTypingIndicator;
     const bool wasClearingPrivateChats = previousSettings.clearPrivateChatsOnClose;
     AppSettings updatedSettings = dialog.settings();
-    updatedSettings.internetServerHost = previousSettings.internetServerHost;
-    updatedSettings.internetServerPort = previousSettings.internetServerPort;
-    updatedSettings.internetAuthToken = previousSettings.internetAuthToken;
-    updatedSettings.internetBlinqId = previousSettings.internetBlinqId;
-    updatedSettings.internetDisplayName = previousSettings.internetDisplayName;
     m_settings = updatedSettings;
     if (!wasHidingTypingIndicator && m_settings.hideTypingIndicator) {
         for (const QString &peerId : m_peers.keys()) {
@@ -2842,16 +2628,9 @@ void MainWindow::showSettings()
         m_mediaLabel->setVisible(showMedia);
     }
     m_chatService->setLocalPersonalMessage(showMedia ? tr("Now playing: %1").arg(m_currentMediaText) : m_manualPersonalMessage);
-    if (isInternetMode()) {
-        if (m_internetRelay->isAuthenticated()) {
-        }
-        rebuildInternetContacts();
-        updateNetworkStatus();
-    } else {
-        const auto peers = m_peers.values();
-        for (const ChatPeer &peer : peers) {
-            upsertPeer(peer);
-        }
+    const auto peers = m_peers.values();
+    for (const ChatPeer &peer : peers) {
+        upsertPeer(peer);
     }
     for (ChatWindow *window : std::as_const(m_chatWindows)) {
         window->setHistoryEnabled(m_settings.saveHistory);
@@ -4261,47 +4040,6 @@ void MainWindow::clearSelectedHistory()
     statusBar()->showMessage(tr("Chat deleted."), 5000);
 }
 
-void MainWindow::deleteSelectedInternetContact()
-{
-    const QString peerId = selectedPeerId();
-    if (peerId.isEmpty() || !isInternetPeer(peerId)) {
-        return;
-    }
-
-    const ChatPeer peer = m_knownPeers.value(peerId, m_peers.value(peerId));
-    const QString peerName = peer.name.isEmpty() ? tr("this contact") : peer.name;
-    if (QMessageBox::question(dialogParent(),
-                              tr("Delete Contact"),
-                              tr("Delete %1 and your chat with them?").arg(peerName),
-                              QMessageBox::Yes | QMessageBox::No,
-                              QMessageBox::No)
-        != QMessageBox::Yes) {
-        return;
-    }
-
-    m_internetRelay->removeContact(peerId);
-    ChatWindow *window = m_chatWindows.value(peerId, nullptr);
-    if (!window) {
-        window = chatWindowFor(peerId);
-    }
-    window->clearHistory();
-    m_peers.remove(peerId);
-    m_knownPeers.remove(peerId);
-    m_internetPeers.remove(peerId);
-    m_favoritePeers.remove(peerId);
-    m_peerGroups.remove(peerId);
-    clearUnreadForPeer(peerId);
-    if (auto *removedWindow = m_chatWindows.take(peerId)) {
-        removedWindow->close();
-        removedWindow->deleteLater();
-    }
-    rebuildContactList();
-    updateContactsLabel();
-    updateEmptyContactsLabel();
-    saveSettings();
-    statusBar()->showMessage(tr("Contact deleted."), 5000);
-}
-
 void MainWindow::blockSelectedPeer()
 {
     const QString peerId = selectedPeerId();
@@ -4330,7 +4068,6 @@ void MainWindow::blockSelectedPeer()
     m_peerGroups.remove(peerId);
     m_peers.remove(peerId);
     m_knownPeers.remove(peerId);
-    m_internetPeers.remove(peerId);
     if (auto *window = m_chatWindows.take(peerId)) {
         window->close();
         window->deleteLater();
@@ -4364,14 +4101,6 @@ void MainWindow::buzzSelectedPeer()
         return;
     }
     const ChatPeer peer = m_knownPeers.value(peerId, m_peers.value(peerId));
-    if (isInternetPeer(peerId)) {
-        if (!m_peers.contains(peerId)) {
-            statusBar()->showMessage(tr("That contact is offline. Whistle was not sent."), 5000);
-            return;
-        }
-        m_internetRelay->sendBuzz(peerId);
-        return;
-    }
     if (peer.status == tr("Do Not Disturb")) {
         statusBar()->showMessage(tr("%1 is in Do Not Disturb. Whistle was not sent.").arg(peer.name.isEmpty() ? tr("Contact") : peer.name), 5000);
         return;
@@ -4659,11 +4388,7 @@ void MainWindow::openDrawingPad(const QString &peerId)
     }
 
     chatWindowFor(peerId)->appendSystemMessage(tr("Drawing sent."));
-    if (isInternetPeer(peerId)) {
-        m_internetRelay->sendImage(peerId, filePath);
-    } else {
-        m_chatService->sendFile(peerId, filePath);
-    }
+    m_chatService->sendFile(peerId, filePath);
 }
 
 void MainWindow::sendWink(const QString &peerId)
@@ -4869,29 +4594,6 @@ void MainWindow::showPeerContextMenu(const QPoint &position)
         showContactInfo(peerId);
     });
     contactInfoAction->setIconVisibleInMenu(true);
-    if (isInternetPeer(peerId)) {
-        menu.addAction(QIcon(QStringLiteral(":/icons/assets/send_file.png")), tr("Send Image"), this, [this, peerId] {
-            const QString filePath = QFileDialog::getOpenFileName(this,
-                                                                  tr("Send Image"),
-                                                                  QString(),
-                                                                  tr("Images (*.png *.jpg *.jpeg *.gif *.webp *.bmp)"));
-            if (!filePath.isEmpty()) {
-                m_internetRelay->sendImage(peerId, filePath);
-            }
-        });
-        menu.addAction(QIcon(QStringLiteral(":/icons/assets/whistle.png")), tr("Whistle"), this, &MainWindow::buzzSelectedPeer);
-        menu.addSeparator();
-        menu.addAction(QIcon(QStringLiteral(":/icons/assets/clear_history.png")), tr("Delete Chat"), this, &MainWindow::clearSelectedHistory);
-        menu.addAction(QIcon(QStringLiteral(":/icons/assets/clear_history.png")), tr("Delete Contact"), this, &MainWindow::deleteSelectedInternetContact);
-        menu.addSeparator();
-        if (m_blockedPeers.contains(peerId)) {
-            menu.addAction(QIcon(QStringLiteral(":/icons/assets/block_user.png")), tr("Unblock User"), this, &MainWindow::unblockSelectedPeer);
-        } else {
-            menu.addAction(QIcon(QStringLiteral(":/icons/assets/block_user.png")), tr("Block User"), this, &MainWindow::blockSelectedPeer);
-        }
-        menu.exec(m_peerList->viewport()->mapToGlobal(position));
-        return;
-    }
     auto *saveContactAction = menu.addAction(QIcon(QStringLiteral(":/icons/assets/add.png")), tr("Save Contact"), this, [this, peerId] {
         const ChatPeer peer = m_knownPeers.value(peerId, m_peers.value(peerId));
         if (peer.address.isNull() || peer.port == 0) {
@@ -5053,29 +4755,6 @@ void MainWindow::showContactInfo(const QString &peerId)
 
 void MainWindow::updateLocalProfile()
 {
-    if (isInternetMode()) {
-        const InternetRelayPeer self = m_internetRelay->self();
-        const QString displayName = !m_settings.internetDisplayName.isEmpty()
-                                        ? m_settings.internetDisplayName
-                                        : (self.displayName.isEmpty() ? m_settings.internetBlinqId : self.displayName);
-        const QByteArray serverAvatarData = QByteArray::fromBase64(self.avatar.toLatin1());
-        const QByteArray avatarData = serverAvatarData.isEmpty() ? m_internetAvatarData : serverAvatarData;
-        m_localName->setText(displayName.isEmpty() ? tr("Blinq Messenger") : displayName);
-        if (auto *pmEdit = findChild<QLineEdit*>(QStringLiteral("LocalPersonalMessageEdit"))) {
-            pmEdit->setText(m_manualPersonalMessage);
-        }
-        QSettings themeSettings(QStringLiteral("Exe Innovate"), QStringLiteral("Blinq Messenger"));
-        const QColor localFrameColor(appThemeForKey(themeSettings.value(QStringLiteral("app/themeName"), QStringLiteral("msnBlue")).toString()).accent);
-        const QIcon icon(avatarPixmap(avatarData, displayName, 56, localFrameColor));
-        m_localAvatar->setFixedSize(64, 64);
-        m_localAvatar->setPixmap(avatarPixmap(avatarData, displayName, 64, localFrameColor));
-        if (m_trayIcon) {
-            m_trayIcon->setIcon(icon);
-            updateTrayTooltip();
-        }
-        return;
-    }
-
     m_localName->setText(m_chatService->localName());
     const int statusIndex = m_statusCombo->findText(m_chatService->localStatus());
     if (statusIndex >= 0) {
@@ -5362,7 +5041,6 @@ ChatWindow *MainWindow::chatWindowFor(const QString &peerId)
     window = new ChatWindow(peerId);
     window->setHistoryEnabled(m_settings.saveHistory);
     window->setEphemeralModeEnabled(m_settings.clearPrivateChatsOnClose);
-    window->setImageAttachmentsOnly(isInternetPeer(peerId));
     window->setQueuedMessageCount(m_offlineMessages.value(peerId).size());
     QSettings themeSettings(QStringLiteral("Exe Innovate"), QStringLiteral("Blinq Messenger"));
     window->setLocalAccentColor(QColor(appThemeForKey(themeSettings.value(QStringLiteral("app/themeName"), QStringLiteral("msnBlue")).toString()).accent));
@@ -5384,9 +5062,7 @@ ChatWindow *MainWindow::chatWindowFor(const QString &peerId)
         if (m_settings.hideTypingIndicator) {
             return;
         }
-        if (isInternetPeer(requestedPeerId)) {
-            m_internetRelay->sendTypingState(requestedPeerId, isTyping);
-        } else if (m_peers.contains(requestedPeerId)) {
+        if (m_peers.contains(requestedPeerId)) {
             m_chatService->sendTypingState(requestedPeerId, isTyping);
         }
     });
@@ -5414,15 +5090,6 @@ ChatWindow *MainWindow::chatWindowFor(const QString &peerId)
             return;
         }
         const ChatPeer peer = m_knownPeers.value(requestedPeerId, m_peers.value(requestedPeerId));
-        if (isInternetPeer(requestedPeerId)) {
-            if (!m_peers.contains(requestedPeerId)) {
-                const QString name = peer.name.isEmpty() ? tr("This contact") : peer.name;
-                window->appendSystemMessage(tr("%1 is offline. Image was not sent.").arg(name));
-                return;
-            }
-            m_internetRelay->sendImage(requestedPeerId, filePath);
-            return;
-        }
         if (peer.status == tr("Do Not Disturb")) {
             const QString name = peer.name.isEmpty() ? tr("This contact") : peer.name;
             window->appendSystemMessage(tr("%1 is in Do Not Disturb. File was not sent.").arg(name));
@@ -5437,18 +5104,6 @@ ChatWindow *MainWindow::chatWindowFor(const QString &peerId)
         m_chatService->sendFile(requestedPeerId, filePath);
     });
     connect(window, &ChatWindow::buzzRequested, this, [this, window](const QString &requestedPeerId) {
-        if (isInternetPeer(requestedPeerId)) {
-            if (!allowRateLimitedAction(QStringLiteral("outgoing-internet-buzz:%1").arg(requestedPeerId), 2500)) {
-                window->appendSystemMessage(tr("Please wait a moment before whistling again."));
-                return;
-            }
-            if (!m_peers.contains(requestedPeerId)) {
-                window->appendSystemMessage(tr("That contact is offline. Whistle was not sent."));
-                return;
-            }
-            m_internetRelay->sendBuzz(requestedPeerId);
-            return;
-        }
         if (!allowRateLimitedAction(QStringLiteral("outgoing-buzz:%1").arg(requestedPeerId), 2500)) {
             window->appendSystemMessage(tr("Please wait a moment before whistling again."));
             return;
@@ -5468,14 +5123,6 @@ ChatWindow *MainWindow::chatWindowFor(const QString &peerId)
         m_chatService->sendBuzz(requestedPeerId);
     });
     connect(window, &ChatWindow::activityRequested, this, [this, window](const QString &requestedPeerId, const QString &activity) {
-        if (isInternetPeer(requestedPeerId)) {
-            if (activity == QStringLiteral("drawing")) {
-                openDrawingPad(requestedPeerId);
-            } else {
-                window->appendSystemMessage(tr("That activity is LAN-only for now."));
-            }
-            return;
-        }
         startActivity(requestedPeerId, activity);
     });
     connect(window, &ChatWindow::retryQueuedMessagesRequested, this, [this, window](const QString &requestedPeerId) {

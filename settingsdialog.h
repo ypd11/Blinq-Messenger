@@ -24,11 +24,6 @@ struct AppSettings
     QString awayAutoReplyMessage = QStringLiteral("I'm away right now. I'll reply when I'm back.");
     bool directMessageNotifications = true;
     bool publicChatNotifications = true;
-    QString internetServerHost = QStringLiteral("66.154.104.66");
-    int internetServerPort = 45476;
-    QString internetAuthToken;
-    QString internetBlinqId;
-    QString internetDisplayName;
     QMap<QString, QString> blockedPeers;
     QStringList manualPeerAddresses;
 };

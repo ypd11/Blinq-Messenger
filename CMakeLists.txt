@@ -20,8 +20,6 @@ set(PROJECT_SOURCES
         main.cpp
         chatwindow.cpp
         chatwindow.h
-        internetrelayservice.cpp
-        internetrelayservice.h
         lanchatservice.cpp
         lanchatservice.h
         mainwindow.cpp

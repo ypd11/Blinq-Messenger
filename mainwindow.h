@@ -12,7 +12,6 @@
 class ChatWindow;
 class PublicChatWindow;
 class WindowsMediaWatcher;
-#include "internetrelayservice.h"
 #include "lanchatservice.h"
 #include "settingsdialog.h"
 class QListWidget;
@@ -124,11 +123,6 @@ private:
     QString contactCustomGroupName(const QString &groupKey) const;
     void showSignInNotification(const ChatPeer &peer);
     void updatePublicChatParticipants();
-    void rebuildInternetContacts();
-    void upsertInternetPeer(const InternetRelayPeer &peer);
-    bool isInternetMode() const;
-    bool isInternetPeer(const QString &peerId) const;
-    ChatPeer chatPeerFromInternetPeer(const InternetRelayPeer &peer) const;
     void queueOfflineMessage(const QString &peerId, const QString &message, bool isHtml);
     void flushPendingOfflineMessages(const QString &peerId);
     void showQueuedMessages(const QString &peerId, ChatWindow *parentWindow);
@@ -153,7 +147,6 @@ private:
     void playSound(QSoundEffect *sound);
     void setSoundsMuted(bool muted);
     void clearSelectedHistory();
-    void deleteSelectedInternetContact();
     void blockSelectedPeer();
     void unblockSelectedPeer();
     void buzzSelectedPeer();
@@ -183,7 +176,6 @@ private:
 
     Ui::MainWindow *ui;
     LanChatService *m_chatService = nullptr;
-    InternetRelayService *m_internetRelay = nullptr;
     QListWidget *m_peerList = nullptr;
     QComboBox *m_statusCombo = nullptr;
     QLabel *m_localAvatar = nullptr;
@@ -210,7 +202,6 @@ private:
     bool m_openFirstBackgroundConnectionChat = false;
     QHash<QString, ChatPeer> m_peers;
     QHash<QString, ChatPeer> m_knownPeers;
-    QHash<QString, InternetRelayPeer> m_internetPeers;
     QHash<QString, QListWidgetItem *> m_peerItems;
     QHash<QString, bool> m_groupCollapsed;
     QSet<QString> m_favoritePeers;
@@ -243,13 +234,9 @@ private:
     QString m_currentMediaText;
     QDateTime m_publicChatUnattendedSince;
     QDateTime m_lastPublicChatNotificationAt;
-    QByteArray m_internetAvatarData;
     bool m_pendingNotificationIsPublic = false;
-    bool m_authDialogOpen = false;
     bool m_isLoading = true;
     bool m_suppressSignInNotifications = true;
-    bool m_refreshingConnection = false;
-    bool m_signingOut = false;
     bool m_connectionServicesStarted = false;
     AppSettings m_settings;
 };
