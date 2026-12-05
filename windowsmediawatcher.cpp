@@ -2,7 +2,8 @@
 
 #include <QCoreApplication>
 
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) && __has_include(<winrt/Windows.Foundation.h>) && __has_include(<winrt/Windows.Media.Control.h>) && __has_include(<winrt/base.h>)
+#define BLINQ_HAS_CPPWINRT 1
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Media.Control.h>
 #include <winrt/base.h>
@@ -17,7 +18,7 @@ QString cleanMediaPart(const QString &text)
     return result.simplified();
 }
 
-#ifdef Q_OS_WIN
+#ifdef BLINQ_HAS_CPPWINRT
 QString fromHString(const winrt::hstring &text)
 {
     return cleanMediaPart(QString::fromWCharArray(text.c_str()));
@@ -40,7 +41,7 @@ void WindowsMediaWatcher::start()
 
 void WindowsMediaWatcher::poll()
 {
-#ifdef Q_OS_WIN
+#ifdef BLINQ_HAS_CPPWINRT
     QString mediaText;
     try {
         static bool apartmentInitialized = false;
