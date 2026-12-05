@@ -60,18 +60,12 @@ endif()
 target_link_libraries(BlinqMessenger PRIVATE Qt${QT_VERSION_MAJOR}::Multimedia Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Widgets)
 target_compile_definitions(BlinqMessenger PRIVATE BLINQ_APP_VERSION="${PROJECT_VERSION}")
 if(WIN32)
-    # The media watcher consumes Windows Global System Media Transport
-    # Controls through C++/WinRT. MinGW supports the standard C++ projection;
-    # the Windows SDK headers and MinGW windowsapp import library are required.
     file(GLOB WINSDK_CPPWINRT_DIRS "C:/Program Files (x86)/Windows Kits/10/Include/*/cppwinrt")
-    if(NOT WINSDK_CPPWINRT_DIRS)
-        message(FATAL_ERROR
-            "Windows SDK C++/WinRT headers are missing. Install the Windows 11 SDK "
-            "(10.0.26100.0) with C++ headers in Visual Studio Installer, then reconfigure.")
+    if(WINSDK_CPPWINRT_DIRS)
+        list(SORT WINSDK_CPPWINRT_DIRS)
+        list(GET WINSDK_CPPWINRT_DIRS -1 WINSDK_CPPWINRT_DIR)
+        target_include_directories(BlinqMessenger PRIVATE "${WINSDK_CPPWINRT_DIR}")
     endif()
-    list(SORT WINSDK_CPPWINRT_DIRS)
-    list(GET WINSDK_CPPWINRT_DIRS -1 WINSDK_CPPWINRT_DIR)
-    target_include_directories(BlinqMessenger PRIVATE "${WINSDK_CPPWINRT_DIR}")
     target_link_libraries(BlinqMessenger PRIVATE winmm bcrypt windowsapp shell32 user32)
 endif()
 
