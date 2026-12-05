@@ -3331,33 +3331,6 @@ void MainWindow::refreshConnection()
     m_isLoading = true;
     updateEmptyContactsLabel();
 
-    if (isInternetMode()) {
-        m_refreshingConnection = true;
-        statusBar()->showMessage(tr("Refreshing Internet connection..."), 7000);
-        updateNetworkStatus();
-        m_internetRelay->connectToServer(m_settings.internetServerHost,
-                                         static_cast<quint16>(m_settings.internetServerPort));
-        if (!m_settings.internetAuthToken.isEmpty()) {
-            m_internetRelay->resume(m_settings.internetAuthToken);
-        } else {
-            m_refreshingConnection = false;
-            showInternetSignInDialog();
-        }
-        QTimer::singleShot(12000, this, [this] {
-            if (!m_refreshingConnection) {
-                return;
-            }
-            m_refreshingConnection = false;
-            m_isLoading = false;
-            if (!m_internetRelay->isAuthenticated()) {
-                statusBar()->showMessage(tr("Internet connection refresh did not complete."), 7000);
-            }
-            updateEmptyContactsLabel();
-            updateNetworkStatus();
-        });
-        return;
-    }
-
     statusBar()->showMessage(tr("Refreshing LAN connection..."), 6000);
     m_chatService->refreshConnection();
     updateNetworkStatus();
