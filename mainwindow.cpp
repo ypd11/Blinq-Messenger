@@ -5396,15 +5396,6 @@ ChatWindow *MainWindow::chatWindowFor(const QString &peerId)
     connect(window, &ChatWindow::sendMessageRequested, this, [this, window](const QString &requestedPeerId, const QString &message, bool isHtml) {
         markChatActive();
         const ChatPeer peer = m_knownPeers.value(requestedPeerId, m_peers.value(requestedPeerId));
-        if (isInternetPeer(requestedPeerId)) {
-            if (!m_internetRelay->isAuthenticated()) {
-                window->appendSystemMessage(tr("Sign in to Internet Mode before sending messages."));
-                showInternetSignInDialog();
-                return;
-            }
-            m_internetRelay->sendMessage(requestedPeerId, message, isHtml);
-            return;
-        }
         if (peer.status == tr("Do Not Disturb")) {
             const QString name = peer.name.isEmpty() ? tr("This contact") : peer.name;
             window->appendSystemMessage(tr("%1 is in Do Not Disturb. Message was not sent or queued.").arg(name));
