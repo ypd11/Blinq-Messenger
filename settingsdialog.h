@@ -16,6 +16,7 @@ struct AppSettings
     bool openChatOnMessage = false;
     bool launchWithWindows = false;
     bool saveHistory = true;
+    bool clearPrivateChatsOnClose = false;
     bool muteSounds = false;
     bool showPlayingInfo = true;
     bool hideTypingIndicator = false;
