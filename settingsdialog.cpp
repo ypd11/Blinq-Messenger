@@ -46,7 +46,6 @@ SettingsDialog::SettingsDialog(const AppSettings &settings, QWidget *parent)
     m_saveHistoryCheck = new QCheckBox(tr("Save chat history locally"), behaviorPage);
     m_showPlayingInfoCheck = new QCheckBox(tr("Show currently playing media in my profile"), behaviorPage);
     m_hideTypingIndicatorCheck = new QCheckBox(tr("Hide my typing indicator"), behaviorPage);
-    m_internetSearchableCheck = new QCheckBox(tr("Allow people to find me in Internet search"), behaviorPage);
     m_awayAutoReplyCheck = new QCheckBox(tr("Send an away auto-reply"), behaviorPage);
     m_awayAutoReplyEdit = new QLineEdit(behaviorPage);
     m_awayAutoReplyEdit->setPlaceholderText(tr("Auto-reply message"));
@@ -59,7 +58,6 @@ SettingsDialog::SettingsDialog(const AppSettings &settings, QWidget *parent)
     m_saveHistoryCheck->setChecked(settings.saveHistory);
     m_showPlayingInfoCheck->setChecked(settings.showPlayingInfo);
     m_hideTypingIndicatorCheck->setChecked(settings.hideTypingIndicator);
-    m_internetSearchableCheck->setChecked(settings.internetSearchable);
     m_awayAutoReplyCheck->setChecked(settings.awayAutoReply);
     m_awayAutoReplyEdit->setText(settings.awayAutoReplyMessage);
     m_awayAutoReplyEdit->setEnabled(settings.awayAutoReply);
@@ -70,7 +68,6 @@ SettingsDialog::SettingsDialog(const AppSettings &settings, QWidget *parent)
     behaviorLayout->addWidget(m_openChatOnMessageCheck);
     behaviorLayout->addWidget(m_showPlayingInfoCheck);
     behaviorLayout->addWidget(m_hideTypingIndicatorCheck);
-    behaviorLayout->addWidget(m_internetSearchableCheck);
     behaviorLayout->addWidget(m_awayAutoReplyCheck);
     behaviorLayout->addWidget(m_awayAutoReplyEdit);
     behaviorLayout->addWidget(m_launchWithWindowsCheck);
@@ -112,7 +109,6 @@ SettingsDialog::SettingsDialog(const AppSettings &settings, QWidget *parent)
     updateBlockedEmpty();
     tabs->addTab(blockedPage, tr("Blocked Users"));
 
-    if (settings.appMode != QStringLiteral("internet")) {
         auto *manualPage = new QWidget(tabs);
         auto *manualLayout = new QVBoxLayout(manualPage);
         manualLayout->setContentsMargins(12, 12, 12, 12);
@@ -163,8 +159,6 @@ SettingsDialog::SettingsDialog(const AppSettings &settings, QWidget *parent)
         manualLayout->addWidget(manualButtons);
         updateManualEmpty();
         tabs->addTab(manualPage, tr("Manual IPs"));
-    }
-
     auto *resetPage = new QWidget(tabs);
     auto *resetLayout = new QVBoxLayout(resetPage);
     resetLayout->setContentsMargins(12, 12, 12, 12);
@@ -235,7 +229,6 @@ AppSettings SettingsDialog::settings() const
     result.saveHistory = m_saveHistoryCheck->isChecked();
     result.showPlayingInfo = m_showPlayingInfoCheck->isChecked();
     result.hideTypingIndicator = m_hideTypingIndicatorCheck->isChecked();
-    result.internetSearchable = m_internetSearchableCheck->isChecked();
     result.awayAutoReply = m_awayAutoReplyCheck->isChecked();
     result.awayAutoReplyMessage = m_awayAutoReplyEdit->text().trimmed();
     if (result.awayAutoReplyMessage.isEmpty()) {

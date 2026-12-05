@@ -62,7 +62,6 @@ private:
     QCheckBox *m_showPlayingInfoCheck = nullptr;
     QCheckBox *m_hideTypingIndicatorCheck = nullptr;
     QCheckBox *m_awayAutoReplyCheck = nullptr;
-    QCheckBox *m_internetSearchableCheck = nullptr;
     QLineEdit *m_awayAutoReplyEdit = nullptr;
     QLabel *m_blockedEmptyLabel = nullptr;
     QLabel *m_manualEmptyLabel = nullptr;
