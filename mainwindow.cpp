@@ -721,6 +721,19 @@ MainWindow::MainWindow(QWidget *parent)
     m_chatIdleTimer->setSingleShot(true);
     m_chatIdleTimer->setInterval(ChatIdleTimeoutMs);
     connect(m_chatIdleTimer, &QTimer::timeout, this, &MainWindow::markChatIdle);
+    m_systemIdleTimer = new QTimer(this);
+    m_systemIdleTimer->setInterval(5000);
+    connect(m_systemIdleTimer, &QTimer::timeout, this, [this] {
+#ifdef Q_OS_WIN
+        LASTINPUTINFO lastInputInfo{};
+        lastInputInfo.cbSize = sizeof(LASTINPUTINFO);
+        if (GetLastInputInfo(&lastInputInfo)) {
+            const DWORD idleMilliseconds = GetTickCount() - lastInputInfo.dwTime;
+            m_chatService->setLocalIdle(idleMilliseconds >= static_cast<DWORD>(ChatIdleTimeoutMs));
+        }
+#endif
+    });
+    m_systemIdleTimer->start();
     m_networkStatusTimer = new QTimer(this);
     m_networkStatusTimer->setInterval(5000);
     connect(m_networkStatusTimer, &QTimer::timeout, this, &MainWindow::updateNetworkStatus);
@@ -5048,7 +5061,6 @@ ChatWindow *MainWindow::chatWindowFor(const QString &peerId)
     connect(window, &QObject::destroyed, this, [this, peerId] {
         m_chatWindows.remove(peerId);
     });
-    connect(window, &ChatWindow::chatClosed, this, &MainWindow::markChatIdle);
     connect(window, &ChatWindow::cancelTransferRequested, m_chatService, &LanChatService::cancelTransfer);
     connect(window, &ChatWindow::becameActive, this, [this, peerId] {
         markChatActive();
