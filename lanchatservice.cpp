@@ -1041,7 +1041,14 @@ void LanChatService::sendPresence()
         return;
     }
 
+    // UDP broadcast remains the primary discovery mechanism. Periodically
+    // refresh known peers directly as well, so a missed broadcast cannot
+    // make an otherwise reachable peer expire.
     sendPresenceMessage(QStringLiteral("hello"));
+    if (++m_directPresenceTicks >= 5) {
+        m_directPresenceTicks = 0;
+        sendDirectPresenceUpdate();
+    }
 }
 
 void LanChatService::pruneStalePeers()
