@@ -1885,6 +1885,7 @@ void MainWindow::loadSettings()
     m_settings.openChatOnMessage = settings.value(QStringLiteral("app/openChatOnMessage"), false).toBool();
     m_settings.launchWithWindows = settings.value(QStringLiteral("app/launchWithWindows"), false).toBool();
     m_settings.saveHistory = settings.value(QStringLiteral("app/saveHistory"), true).toBool();
+    m_settings.clearPrivateChatsOnClose = settings.value(QStringLiteral("app/clearPrivateChatsOnClose"), false).toBool();
     m_settings.muteSounds = settings.value(QStringLiteral("app/muteSounds"), false).toBool();
     m_settings.showPlayingInfo = settings.value(QStringLiteral("app/showPlayingInfo"), true).toBool();
     m_settings.hideTypingIndicator = settings.value(QStringLiteral("app/hideTypingIndicator"), false).toBool();
@@ -1952,6 +1953,9 @@ void MainWindow::loadSettings()
         loadKnownPeers(settings);
         loadOfflineMessages(settings);
     }
+    if (m_settings.clearPrivateChatsOnClose) {
+        clearSavedPrivateChatHistory();
+    }
 }
 
 void MainWindow::saveSettings() const
@@ -1964,6 +1968,7 @@ void MainWindow::saveSettings() const
     settings.setValue(QStringLiteral("app/openChatOnMessage"), m_settings.openChatOnMessage);
     settings.setValue(QStringLiteral("app/launchWithWindows"), m_settings.launchWithWindows);
     settings.setValue(QStringLiteral("app/saveHistory"), m_settings.saveHistory);
+    settings.setValue(QStringLiteral("app/clearPrivateChatsOnClose"), m_settings.clearPrivateChatsOnClose);
     settings.setValue(QStringLiteral("app/muteSounds"), m_settings.muteSounds);
     settings.setValue(QStringLiteral("app/showPlayingInfo"), m_settings.showPlayingInfo);
     settings.setValue(QStringLiteral("app/hideTypingIndicator"), m_settings.hideTypingIndicator);
@@ -3823,6 +3828,7 @@ void MainWindow::showSettings()
 
     const AppSettings previousSettings = m_settings;
     const bool wasHidingTypingIndicator = previousSettings.hideTypingIndicator;
+    const bool wasClearingPrivateChats = previousSettings.clearPrivateChatsOnClose;
     AppSettings updatedSettings = dialog.settings();
     updatedSettings.appMode = previousSettings.appMode;
     updatedSettings.internetServerHost = previousSettings.internetServerHost;
@@ -3843,6 +3849,9 @@ void MainWindow::showSettings()
         m_blockedPeerNames.insert(it.key(), it.value());
     }
     saveSettings();
+    if (!wasClearingPrivateChats && m_settings.clearPrivateChatsOnClose) {
+        clearSavedPrivateChatHistory();
+    }
     applyTheme();
     const bool showMedia = m_settings.showPlayingInfo && !m_currentMediaText.isEmpty();
     if (m_mediaLabel) {
@@ -3864,6 +3873,10 @@ void MainWindow::showSettings()
     }
     for (ChatWindow *window : std::as_const(m_chatWindows)) {
         window->setHistoryEnabled(m_settings.saveHistory);
+        window->setEphemeralModeEnabled(m_settings.clearPrivateChatsOnClose);
+        if (!wasClearingPrivateChats && m_settings.clearPrivateChatsOnClose) {
+            window->clearHistory();
+        }
     }
     updateTrayTooltip();
 }
@@ -4044,6 +4057,22 @@ void MainWindow::showGroupManager()
     dialog.exec();
 }
 
+void MainWindow::clearSavedPrivateChatHistory() const
+{
+    QString basePath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (basePath.isEmpty()) {
+        basePath = QDir::homePath() + QStringLiteral("/BlinqMessenger");
+    }
+
+    QDir historyDir(QDir(basePath).filePath(QStringLiteral("history")));
+    const QStringList files = historyDir.entryList(QStringList() << QStringLiteral("*.html"), QDir::Files);
+    for (const QString &fileName : files) {
+        if (fileName.compare(QStringLiteral("public.html"), Qt::CaseInsensitive) != 0) {
+            historyDir.remove(fileName);
+        }
+    }
+}
+
 void MainWindow::resetAppSettings()
 {
     QSettings settings(QStringLiteral("Exe Innovate"), QStringLiteral("Blinq Messenger"));
@@ -4077,7 +4106,9 @@ void MainWindow::resetAppSettings()
         m_muteSoundsAction->setIcon(QIcon(QStringLiteral(":/icons/assets/mute.png")));
     }
     for (ChatWindow *window : std::as_const(m_chatWindows)) {
+        window->clearHistory();
         window->setHistoryEnabled(m_settings.saveHistory);
+        window->setEphemeralModeEnabled(m_settings.clearPrivateChatsOnClose);
     }
     applyTheme();
     updateTrayTooltip();
@@ -6484,6 +6515,7 @@ ChatWindow *MainWindow::chatWindowFor(const QString &peerId)
 
     window = new ChatWindow(peerId);
     window->setHistoryEnabled(m_settings.saveHistory);
+    window->setEphemeralModeEnabled(m_settings.clearPrivateChatsOnClose);
     window->setImageAttachmentsOnly(isInternetPeer(peerId));
     window->setQueuedMessageCount(m_offlineMessages.value(peerId).size());
     QSettings themeSettings(QStringLiteral("Exe Innovate"), QStringLiteral("Blinq Messenger"));

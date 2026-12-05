@@ -39,6 +39,7 @@ public:
     void appendOutgoingFile(const QString &fileName, const QString &filePath = QString(), bool isImage = false);
     bool shouldNotifyForIncoming() const;
     void setHistoryEnabled(bool enabled);
+    void setEphemeralModeEnabled(bool enabled);
     void setQueuedMessageCount(int count);
     void setImageAttachmentsOnly(bool enabled);
     void clearHistory();
@@ -82,6 +83,7 @@ private:
     void clearNewMessageMarker();
     void updateNewMessageMarkerStyle();
     void setLocalTyping(bool typing);
+    void updateEffectiveHistoryEnabled();
     QString historyPath() const;
     QString safePeerFileName() const;
     QPixmap avatarPixmap(const QByteArray &avatarData) const;
@@ -128,7 +130,9 @@ private:
     };
     QHash<QString, MessageRecord> m_messageRecords;
     bool m_localTyping = false;
+    bool m_baseHistoryEnabled = true;
     bool m_historyEnabled = true;
+    bool m_ephemeralModeEnabled = false;
     bool m_imageAttachmentsOnly = false;
 
     struct TransferUi {

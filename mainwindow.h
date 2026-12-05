@@ -104,6 +104,7 @@ private:
     void reconnectSavedContacts();
     void showSettings();
     void showGroupManager();
+    void clearSavedPrivateChatHistory() const;
     void resetAppSettings();
     void backupAppData();
     void restoreAppData();

@@ -314,6 +314,22 @@ QString imageMessageHtml(const QString &sender, const QString &fileName, const Q
     return messageBlockHtml(sender, imageHtml, chatTimestamp(), outgoing);
 }
 
+QString safePeerHistoryFileName(const QString &peerId)
+{
+    QString result = peerId;
+    result.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")), QStringLiteral("_"));
+    return result;
+}
+
+QString historyPathForPeer(const QString &peerId)
+{
+    QString basePath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (basePath.isEmpty()) {
+        basePath = QDir::homePath() + QStringLiteral("/BlinqMessenger");
+    }
+    return QDir(basePath).filePath(QStringLiteral("history/%1.html").arg(safePeerHistoryFileName(peerId)));
+}
+
 }
 
 ChatWindow::ChatWindow(const QString &peerId, QWidget *parent)
@@ -502,6 +518,9 @@ void ChatWindow::closeEvent(QCloseEvent *event)
     for (QDialog *dialog : dialogs) {
         dialog->close();
     }
+    if (m_ephemeralModeEnabled) {
+        clearHistory();
+    }
     emit chatClosed();
     QMainWindow::closeEvent(event);
 }
@@ -567,7 +586,25 @@ bool ChatWindow::eventFilter(QObject *watched, QEvent *event)
 
 void ChatWindow::setHistoryEnabled(bool enabled)
 {
-    m_historyEnabled = enabled;
+    m_baseHistoryEnabled = enabled;
+    updateEffectiveHistoryEnabled();
+}
+
+void ChatWindow::setEphemeralModeEnabled(bool enabled)
+{
+    if (m_ephemeralModeEnabled == enabled) {
+        updateEffectiveHistoryEnabled();
+        return;
+    }
+
+    m_ephemeralModeEnabled = enabled;
+    updateEffectiveHistoryEnabled();
+
+    if (m_ephemeralModeEnabled) {
+        clearHistory();
+    } else {
+        saveHistory();
+    }
 }
 
 void ChatWindow::setQueuedMessageCount(int count)
@@ -834,7 +871,7 @@ void ChatWindow::connectSignals()
     connect(m_buzzButton, &QPushButton::clicked, this, [this] {
         emit buzzRequested(m_peerId);
     });
-    
+
     auto *findShortcut = new QShortcut(QKeySequence::Find, this);
     connect(findShortcut, &QShortcut::activated, this, &ChatWindow::showSearchBar);
 
@@ -1365,20 +1402,19 @@ void ChatWindow::setLocalTyping(bool typing)
     emit typingStateChanged(m_peerId, typing);
 }
 
+void ChatWindow::updateEffectiveHistoryEnabled()
+{
+    m_historyEnabled = m_baseHistoryEnabled && !m_ephemeralModeEnabled;
+}
+
 QString ChatWindow::historyPath() const
 {
-    QString basePath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    if (basePath.isEmpty()) {
-        basePath = QDir::homePath() + QStringLiteral("/BlinqMessenger");
-    }
-    return QDir(basePath).filePath(QStringLiteral("history/%1.html").arg(safePeerFileName()));
+    return historyPathForPeer(m_peerId);
 }
 
 QString ChatWindow::safePeerFileName() const
 {
-    QString result = m_peerId;
-    result.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]")), QStringLiteral("_"));
-    return result;
+    return safePeerHistoryFileName(m_peerId);
 }
 
 QPixmap ChatWindow::avatarPixmap(const QByteArray &avatarData) const
