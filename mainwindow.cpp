@@ -1607,7 +1607,6 @@ void MainWindow::loadSettings()
     }
     m_manualPersonalMessage = settings.value(QStringLiteral("app/manualPersonalMessage")).toString();
     // Blinq Messenger is LAN-only. Ignore any legacy Internet Mode preference.
-    m_settings.appMode = QStringLiteral("lan");
     m_settings.internetServerHost = settings.value(QStringLiteral("internet/serverHost"), QStringLiteral("66.154.104.66")).toString();
     m_settings.internetServerPort = settings.value(QStringLiteral("internet/serverPort"), 45476).toInt();
     if (m_settings.internetServerPort < 1 || m_settings.internetServerPort > 65535) {
@@ -1683,7 +1682,6 @@ void MainWindow::saveSettings() const
     settings.setValue(QStringLiteral("app/awayAutoReply"), m_settings.awayAutoReply);
     settings.setValue(QStringLiteral("app/awayAutoReplyMessage"), m_settings.awayAutoReplyMessage);
     settings.setValue(QStringLiteral("app/manualPersonalMessage"), m_manualPersonalMessage);
-    settings.setValue(QStringLiteral("app/mode"), m_settings.appMode);
     settings.setValue(QStringLiteral("internet/serverHost"), m_settings.internetServerHost);
     settings.setValue(QStringLiteral("internet/serverPort"), m_settings.internetServerPort);
     if (m_settings.internetAuthToken.isEmpty()) {
@@ -2816,7 +2814,6 @@ void MainWindow::showSettings()
     const bool wasHidingTypingIndicator = previousSettings.hideTypingIndicator;
     const bool wasClearingPrivateChats = previousSettings.clearPrivateChatsOnClose;
     AppSettings updatedSettings = dialog.settings();
-    updatedSettings.appMode = previousSettings.appMode;
     updatedSettings.internetServerHost = previousSettings.internetServerHost;
     updatedSettings.internetServerPort = previousSettings.internetServerPort;
     updatedSettings.internetAuthToken = previousSettings.internetAuthToken;
