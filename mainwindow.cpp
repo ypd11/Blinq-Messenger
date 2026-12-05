@@ -1086,32 +1086,20 @@ void MainWindow::buildMenus()
     auto *changeName = profileMenu->addAction(QIcon(QStringLiteral(":/icons/assets/display_name.png")), tr("Change Display Name"));
     auto *changeAvatar = profileMenu->addAction(QIcon(QStringLiteral(":/icons/assets/avatar.png")), tr("Set Avatar"));
     auto *settingsAction = profileMenu->addAction(QIcon(QStringLiteral(":/icons/assets/settings.png")), tr("Settings"));
-    auto *switchModeAction = profileMenu->addAction(QIcon(QStringLiteral(":/icons/assets/reconnect.png")),
-                                                    isInternetMode() ? tr("Switch to LAN Mode") : tr("Switch to Internet Mode"));
-    auto *signOutAction = profileMenu->addAction(QIcon(QStringLiteral(":/icons/assets/exit.png")), tr("Sign Out"));
-    signOutAction->setVisible(isInternetMode());
     profileMenu->addSeparator();
     auto *quit = profileMenu->addAction(QIcon(QStringLiteral(":/icons/assets/exit.png")), tr("Quit"));
 
     auto *chatMenu = menuBar()->addMenu(tr("&Chat"));
     auto *publicChatAction = chatMenu->addAction(QIcon(QStringLiteral(":/icons/assets/public_chat.png")), tr("Public Chat"));
-    auto *addInternetContactAction = chatMenu->addAction(QIcon(QStringLiteral(":/icons/assets/add.png")), tr("Add Contact..."));
     auto *clearPublicHistoryAction = chatMenu->addAction(QIcon(QStringLiteral(":/icons/assets/clear_history.png")), tr("Clear Public Chat History"));
     auto *directConnectAction = chatMenu->addAction(QIcon(QStringLiteral(":/icons/assets/direct_connect.png")), tr("Direct Connect by IP"));
     auto *refreshConnectionAction = chatMenu->addAction(QIcon(QStringLiteral(":/icons/assets/reconnect.png")), tr("Refresh Connection"));
-    publicChatAction->setVisible(!isInternetMode());
-    clearPublicHistoryAction->setVisible(!isInternetMode());
-    directConnectAction->setVisible(!isInternetMode());
-    addInternetContactAction->setVisible(isInternetMode());
     m_muteSoundsAction = chatMenu->addAction(QIcon(m_settings.muteSounds ? QStringLiteral(":/icons/assets/unmute.png") : QStringLiteral(":/icons/assets/mute.png")),
                                              m_settings.muteSounds ? tr("Unmute Sounds") : tr("Mute Sounds"));
-    auto *lanToolsSeparator = chatMenu->addSeparator();
-    lanToolsSeparator->setVisible(!isInternetMode());
+    chatMenu->addSeparator();
     auto *manageGroupsAction = chatMenu->addAction(QIcon(QStringLiteral(":/icons/assets/groups.png")), tr("Manage Contact Groups..."));
-    manageGroupsAction->setVisible(!isInternetMode());
     manageGroupsAction->setIconVisibleInMenu(true);
     auto *networkHelpMenu = chatMenu->addMenu(QIcon(QStringLiteral(":/icons/assets/connection_info.png")), tr("Network Help"));
-    networkHelpMenu->menuAction()->setVisible(!isInternetMode());
     auto *networkDiagnosticsAction = networkHelpMenu->addAction(QIcon(QStringLiteral(":/icons/assets/connection_info.png")), tr("Network Diagnostics"));
     auto *copyInviteAction = networkHelpMenu->addAction(QIcon(QStringLiteral(":/icons/assets/copy.png")), tr("Copy Connection Invite"));
     auto *reconnectSavedAction = networkHelpMenu->addAction(QIcon(QStringLiteral(":/icons/assets/reconnect.png")), tr("Reconnect Saved Contacts"));
@@ -1124,7 +1112,6 @@ void MainWindow::buildMenus()
     scanNetworkAction->setIconVisibleInMenu(true);
     firewallHelperAction->setIconVisibleInMenu(true);
     auto *afterLanToolsSeparator = chatMenu->addSeparator();
-    afterLanToolsSeparator->setVisible(!isInternetMode());
 
     auto *themeMenu = menuBar()->addMenu(tr("&Theme"));
     auto *themeGroup = new QActionGroup(this);
@@ -1150,14 +1137,11 @@ void MainWindow::buildMenus()
     connect(changeName, &QAction::triggered, this, &MainWindow::changeDisplayName);
     connect(changeAvatar, &QAction::triggered, this, &MainWindow::setAvatar);
     connect(settingsAction, &QAction::triggered, this, &MainWindow::showSettings);
-    connect(switchModeAction, &QAction::triggered, this, &MainWindow::switchAppMode);
-    connect(signOutAction, &QAction::triggered, this, &MainWindow::signOutBlinqAccount);
     connect(quit, &QAction::triggered, this, [this] {
         m_reallyQuit = true;
         qApp->quit();
     });
     connect(publicChatAction, &QAction::triggered, this, &MainWindow::openPublicChat);
-    connect(addInternetContactAction, &QAction::triggered, this, &MainWindow::showAddInternetContactDialog);
     connect(directConnectAction, &QAction::triggered, this, &MainWindow::showDirectConnectDialog);
     connect(refreshConnectionAction, &QAction::triggered, this, &MainWindow::refreshConnection);
     connect(clearPublicHistoryAction, &QAction::triggered, this, [this] {
@@ -1897,9 +1881,8 @@ void MainWindow::loadSettings()
         m_settings.awayAutoReplyMessage = tr("I'm away right now. I'll reply when I'm back.");
     }
     m_manualPersonalMessage = settings.value(QStringLiteral("app/manualPersonalMessage")).toString();
-    m_settings.appMode = settings.value(QStringLiteral("app/mode"), QStringLiteral("lan")).toString() == QStringLiteral("internet")
-                             ? QStringLiteral("internet")
-                             : QStringLiteral("lan");
+    // Blinq Messenger is LAN-only. Ignore any legacy Internet Mode preference.
+    m_settings.appMode = QStringLiteral("lan");
     m_settings.internetServerHost = settings.value(QStringLiteral("internet/serverHost"), QStringLiteral("66.154.104.66")).toString();
     m_settings.internetServerPort = settings.value(QStringLiteral("internet/serverPort"), 45476).toInt();
     if (m_settings.internetServerPort < 1 || m_settings.internetServerPort > 65535) {
@@ -3109,7 +3092,7 @@ void MainWindow::upsertInternetPeer(const InternetRelayPeer &internetPeer)
 
 bool MainWindow::isInternetMode() const
 {
-    return m_settings.appMode == QStringLiteral("internet");
+    return false;
 }
 
 bool MainWindow::isInternetPeer(const QString &peerId) const
