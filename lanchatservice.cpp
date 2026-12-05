@@ -560,6 +560,7 @@ void LanChatService::setLocalStatus(const QString &status)
 
     const bool wasInvisible = m_localStatus == tr("Invisible");
     m_localStatus = status;
+    m_localIdle = false;
     saveSettings();
     if (m_localStatus == tr("Invisible")) {
         sendDirectPresenceBye();
@@ -1138,6 +1139,13 @@ void LanChatService::handlePresence(const QJsonObject &message, const QHostAddre
         return;
     }
 
+    if (message.value(QStringLiteral("status")).toString() == tr("Invisible")) {
+        if (m_peers.remove(peerId) > 0) {
+            emit peerLeft(peerId, true);
+        }
+        return;
+    }
+
     if (type != QStringLiteral("hello")) {
         return;
     }
@@ -1214,6 +1222,13 @@ void LanChatService::handleChatSocket(QTcpSocket *socket)
     if (type == QStringLiteral("presenceUpdate")) {
         const QString peerId = payload.value(QStringLiteral("id")).toString();
         if (peerId.isEmpty() || peerId == m_localId) {
+            return;
+        }
+
+        if (payload.value(QStringLiteral("status")).toString() == tr("Invisible")) {
+            if (m_peers.remove(peerId) > 0) {
+                emit peerLeft(peerId, true);
+            }
             return;
         }
 
