@@ -1085,7 +1085,7 @@ void LanChatService::pruneStalePeers()
     for (const QString &peerId : ids) {
         if (m_peers.value(peerId).lastSeen.msecsTo(now) > PeerTimeoutMs) {
             m_peers.remove(peerId);
-            emit peerLeft(peerId, false);
+            emit peerLeft(peerId, true);
         }
     }
 
