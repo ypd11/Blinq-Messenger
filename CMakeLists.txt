@@ -66,13 +66,19 @@ endif()
 target_link_libraries(BlinqMessenger PRIVATE Qt${QT_VERSION_MAJOR}::Multimedia Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Widgets)
 target_compile_definitions(BlinqMessenger PRIVATE BLINQ_APP_VERSION="${PROJECT_VERSION}")
 if(WIN32)
-    file(GLOB WINSDK_CPPWINRT_DIRS "C:/Program Files (x86)/Windows Kits/10/Include/*/cppwinrt")
-    if(WINSDK_CPPWINRT_DIRS)
-        list(SORT WINSDK_CPPWINRT_DIRS)
-        list(GET WINSDK_CPPWINRT_DIRS -1 WINSDK_CPPWINRT_DIR)
-        target_include_directories(BlinqMessenger PRIVATE "${WINSDK_CPPWINRT_DIR}")
+    target_link_libraries(BlinqMessenger PRIVATE winmm bcrypt shell32 user32)
+
+    # C++/WinRT requires the MSVC toolchain. MinGW builds use the
+    # WindowsMediaWatcher stub so the LAN app remains buildable with Qt MinGW.
+    if(MSVC)
+        file(GLOB WINSDK_CPPWINRT_DIRS "C:/Program Files (x86)/Windows Kits/10/Include/*/cppwinrt")
+        if(WINSDK_CPPWINRT_DIRS)
+            list(SORT WINSDK_CPPWINRT_DIRS)
+            list(GET WINSDK_CPPWINRT_DIRS -1 WINSDK_CPPWINRT_DIR)
+            target_include_directories(BlinqMessenger PRIVATE "${WINSDK_CPPWINRT_DIR}")
+        endif()
+        target_link_libraries(BlinqMessenger PRIVATE windowsapp)
     endif()
-    target_link_libraries(BlinqMessenger PRIVATE winmm bcrypt windowsapp shell32 user32)
 endif()
 
 
