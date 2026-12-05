@@ -1111,7 +1111,7 @@ void MainWindow::buildMenus()
     reconnectSavedAction->setIconVisibleInMenu(true);
     scanNetworkAction->setIconVisibleInMenu(true);
     firewallHelperAction->setIconVisibleInMenu(true);
-    auto *afterLanToolsSeparator = chatMenu->addSeparator();
+    chatMenu->addSeparator();
 
     auto *themeMenu = menuBar()->addMenu(tr("&Theme"));
     auto *themeGroup = new QActionGroup(this);
