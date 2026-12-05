@@ -3759,18 +3759,6 @@ void MainWindow::showSettings()
         m_openNextManualConnectionChat = true;
         m_chatService->connectToAddress(address);
     });
-    connect(&dialog, &SettingsDialog::deleteBlinqAccountRequested, this, [this, &dialog] {
-        dialog.reject();
-        deleteBlinqAccount();
-    });
-    connect(&dialog, &SettingsDialog::changeBlinqPasswordRequested, this, [this, &dialog] {
-        dialog.reject();
-        changeBlinqPassword();
-    });
-    connect(&dialog, &SettingsDialog::signOutBlinqAccountRequested, this, [this, &dialog] {
-        dialog.reject();
-        signOutBlinqAccount();
-    });
     connect(&dialog, &SettingsDialog::backupDataRequested, this, [this, &dialog] {
         backupAppData();
         dialog.reject();

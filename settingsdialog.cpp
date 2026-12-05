@@ -170,41 +170,6 @@ SettingsDialog::SettingsDialog(const AppSettings &settings, QWidget *parent)
     resetLayout->setContentsMargins(12, 12, 12, 12);
     resetLayout->setSpacing(12);
 
-    auto *signOutRow = new QWidget(resetPage);
-    signOutRow->setVisible(settings.appMode == QStringLiteral("internet") && !settings.internetBlinqId.isEmpty());
-    auto *signOutRowLayout = new QHBoxLayout(signOutRow);
-    signOutRowLayout->setContentsMargins(0, 0, 0, 0);
-    signOutRowLayout->setSpacing(12);
-    auto *signOutText = new QLabel(tr("Sign out of this Blinq account on this computer."), signOutRow);
-    signOutText->setWordWrap(true);
-    auto *signOutButton = new QPushButton(tr("Sign Out"), signOutRow);
-    signOutRowLayout->addWidget(signOutText, 1);
-    signOutRowLayout->addWidget(signOutButton, 0);
-
-    auto *accountRow = new QWidget(resetPage);
-    accountRow->setVisible(settings.appMode == QStringLiteral("internet") && !settings.internetBlinqId.isEmpty());
-    auto *accountRowLayout = new QHBoxLayout(accountRow);
-    accountRowLayout->setContentsMargins(0, 0, 0, 0);
-    accountRowLayout->setSpacing(12);
-    auto *accountText = new QLabel(tr("Delete your Blinq account from the Internet server."), accountRow);
-    accountText->setWordWrap(true);
-    auto *deleteAccountButton = new QPushButton(tr("Delete Blinq Account"), accountRow);
-    deleteAccountButton->setStyleSheet(QStringLiteral("QPushButton { background:#fee2e2; color:#7f1d1d; border-color:#fecaca; }"
-                                                       "QPushButton:hover { background:#fecaca; }"));
-    accountRowLayout->addWidget(accountText, 1);
-    accountRowLayout->addWidget(deleteAccountButton, 0);
-
-    auto *passwordRow = new QWidget(resetPage);
-    passwordRow->setVisible(settings.appMode == QStringLiteral("internet") && !settings.internetBlinqId.isEmpty());
-    auto *passwordRowLayout = new QHBoxLayout(passwordRow);
-    passwordRowLayout->setContentsMargins(0, 0, 0, 0);
-    passwordRowLayout->setSpacing(12);
-    auto *passwordText = new QLabel(tr("Change your Blinq account password."), passwordRow);
-    passwordText->setWordWrap(true);
-    auto *changePasswordButton = new QPushButton(tr("Change Password"), passwordRow);
-    passwordRowLayout->addWidget(passwordText, 1);
-    passwordRowLayout->addWidget(changePasswordButton, 0);
-
     auto *resetRow = new QWidget(resetPage);
     auto *resetRowLayout = new QHBoxLayout(resetRow);
     resetRowLayout->setContentsMargins(0, 0, 0, 0);
@@ -237,22 +202,10 @@ SettingsDialog::SettingsDialog(const AppSettings &settings, QWidget *parent)
     restoreRowLayout->addWidget(restoreText, 1);
     restoreRowLayout->addWidget(restoreButton, 0);
 
-    resetLayout->addWidget(signOutRow);
-    resetLayout->addWidget(passwordRow);
-    resetLayout->addWidget(accountRow);
     resetLayout->addWidget(backupRow);
     resetLayout->addWidget(restoreRow);
     resetLayout->addWidget(resetRow);
     resetLayout->addStretch();
-    connect(signOutButton, &QPushButton::clicked, this, [this] {
-        emit signOutBlinqAccountRequested();
-    });
-    connect(deleteAccountButton, &QPushButton::clicked, this, [this] {
-        emit deleteBlinqAccountRequested();
-    });
-    connect(changePasswordButton, &QPushButton::clicked, this, [this] {
-        emit changeBlinqPasswordRequested();
-    });
     connect(resetButton, &QPushButton::clicked, this, [this] {
         emit resetSettingsRequested();
     });
