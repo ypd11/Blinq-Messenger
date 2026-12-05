@@ -1129,7 +1129,6 @@ void MainWindow::buildMenus()
     auto *helpMenu = menuBar()->addMenu(tr("&Help"));
     auto *getHelp = helpMenu->addAction(QIcon(QStringLiteral(":/icons/assets/help.png")), tr("Get Help"));
     auto *checkUpdates = helpMenu->addAction(QIcon(QStringLiteral(":/icons/assets/updates.png")), tr("Check for Updates"));
-    auto *feedbackAction = helpMenu->addAction(QIcon(QStringLiteral(":/icons/assets/feedback.png")), tr("Send Feedback"));
     auto *donateAction = helpMenu->addAction(QIcon(QStringLiteral(":/icons/assets/favorite.png")), tr("Donate"));
     helpMenu->addSeparator();
     auto *about = helpMenu->addAction(QIcon(QStringLiteral(":/icons/assets/about.png")), tr("About Blinq Messenger"));
@@ -1178,7 +1177,6 @@ void MainWindow::buildMenus()
     connect(networkDiagnosticsAction, &QAction::triggered, this, &MainWindow::showConnectionInfo);
     connect(getHelp, &QAction::triggered, this, &MainWindow::showHelp);
     connect(checkUpdates, &QAction::triggered, this, &MainWindow::showUpdateDialog);
-    connect(feedbackAction, &QAction::triggered, this, &MainWindow::showFeedbackDialog);
     connect(donateAction, &QAction::triggered, this, &MainWindow::showDonateDialog);
     connect(about, &QAction::triggered, this, &MainWindow::showAbout);
 }
@@ -4201,13 +4199,11 @@ void MainWindow::showWelcomeDialog()
     };
     const QList<WelcomePage> pages = {
         {tr("Welcome to Blinq Messenger"),
-         tr("Blinq Messenger helps you chat quickly with people nearby on your LAN, or with approved contacts through Internet Mode.")},
+         tr("Blinq Messenger helps you chat with people on your local network.")},
         {tr("Chat on Your Network"),
-         tr("LAN Mode can discover nearby users automatically. You can open private chats, join Public Chat, send files, share drawings, whistle, and see presence updates.")},
-        {tr("Reach Contacts Online"),
-         tr("Internet Mode lets you sign in with a Blinq ID, add approved contacts, and keep private conversations going outside the local network.")},
+         tr("Discover nearby users automatically, open private chats, join Public Chat, send files, share drawings, whistle, and see presence updates.")},
         {tr("Make It Yours"),
-         tr("Set your name, avatar, status, personal message, theme, notifications, privacy options, and history preferences from the menus and Settings.")}
+         tr("Set your name, avatar, status, personal message, theme, notifications, and history preferences from the menus and Settings.")}
     };
 
     QDialog dialog(isVisible() ? dialogParent() : nullptr);
@@ -4244,7 +4240,7 @@ void MainWindow::showWelcomeDialog()
     titleLayout->setSpacing(2);
     auto *appName = new QLabel(tr("Blinq Messenger"), titleBlock);
     appName->setObjectName(QStringLiteral("WelcomeTitle"));
-    auto *subtitle = new QLabel(tr("LAN and Internet chat, without the ceremony"), titleBlock);
+    auto *subtitle = new QLabel(tr("Local-network chat, without the ceremony"), titleBlock);
     subtitle->setObjectName(QStringLiteral("WelcomeSubtitle"));
     titleLayout->addWidget(appName);
     titleLayout->addWidget(subtitle);
@@ -4332,7 +4328,7 @@ void MainWindow::showAbout()
     titleLayout->setContentsMargins(0, 0, 0, 0);
     auto *title = new QLabel(tr("Blinq Messenger"), titleBlock);
     title->setObjectName(QStringLiteral("AboutTitle"));
-    auto *subtitle = new QLabel(tr("Freeware LAN and Internet messenger"), titleBlock);
+    auto *subtitle = new QLabel(tr("Freeware local-network messenger"), titleBlock);
     subtitle->setObjectName(QStringLiteral("AboutSubtitle"));
     titleLayout->addWidget(title);
     titleLayout->addWidget(subtitle);
@@ -4346,8 +4342,8 @@ void MainWindow::showAbout()
     aboutText->setHtml(tr(
         "<h3>About Blinq Messenger</h3>"
         "<p>Blinq Messenger is a freeware messenger for quick private chats, public LAN chat, file sharing, drawings, profile pictures, themes, and presence/status updates.</p>"
-        "<p>In LAN Mode, the app discovers nearby users on the same local network and communicates directly between devices whenever possible. In Internet Mode, it can connect through the Blinq Internet service so approved contacts can chat outside the local network.</p>"
-        "<p>LAN Mode is best for trusted home, school, office, lab, or small-team networks. Internet Mode adds account-based contacts and remote private chats while keeping the same familiar chat window experience.</p>"
+        "<p>The app discovers nearby users on the same local network and communicates directly between devices whenever possible.</p>"
+        "<p>Blinq Messenger is designed for trusted home, school, office, lab, or small-team networks.</p>"
         "<p>Developer: <b>Exe Innovate</b></p>"));
     tabs->addTab(aboutText, tr("About"));
 
@@ -4361,12 +4357,6 @@ void MainWindow::showAbout()
     debug << tr("Qt version: %1").arg(QString::fromLatin1(qVersion()));
     debug << tr("Build date: %1 %2").arg(QStringLiteral(__DATE__), QStringLiteral(__TIME__));
     debug << QString();
-    debug << tr("Mode:");
-    debug << tr("- Current mode: %1").arg(isInternetMode() ? tr("Internet Mode") : tr("LAN Mode"));
-    if (isInternetMode()) {
-        debug << tr("- Blinq ID: %1").arg(m_settings.internetBlinqId.isEmpty() ? tr("not signed in") : m_settings.internetBlinqId);
-        debug << tr("- Server state: %1").arg(m_internetRelay->isAuthenticated() ? tr("authenticated") : tr("not authenticated"));
-    }
     debug << QString();
     debug << tr("Network:");
     debug << tr("- Discovery: UDP port %1 (%2)")
@@ -4382,14 +4372,12 @@ void MainWindow::showAbout()
     if (m_chatService->usingFallbackDirectTcpPort()) {
         debug << tr("- Using an OS-assigned direct TCP fallback port");
     }
-    debug << tr("- LAN public chat and LAN presence use local-network peer discovery");
-    debug << tr("- Internet private chats use the configured Blinq Internet server when Internet Mode is active");
+    debug << tr("- Public chat and presence use local-network peer discovery");
     debug << QString();
     debug << tr("Troubleshooting:");
     debug << tr("- Allow Blinq Messenger through Windows Firewall on Private networks");
     debug << tr("- Make sure both computers are on the same LAN/VLAN");
     debug << tr("- VPN or Guest Wi-Fi networks may block local discovery");
-    debug << tr("- For Internet Mode, make sure the server is reachable and your Blinq account is signed in");
     debugText->setPlainText(debug.join(QLatin1Char('\n')));
     tabs->addTab(debugText, tr("Debug Info"));
 
@@ -4398,13 +4386,13 @@ void MainWindow::showAbout()
     licenseText->setReadOnly(true);
     licenseText->setHtml(tr(
         "<h3>Blinq Messenger Freeware License</h3>"
-        "<p>Blinq Messenger is provided as freeware by Exe Innovate. You may use the application to communicate, share messages, send files, and use LAN or Internet chat features for personal or business work.</p>"
+        "<p>Blinq Messenger is provided as freeware by Exe Innovate. You may use the application to communicate and share messages and files with other users on your local network.</p>"
         "<h3>Responsible use</h3>"
         "<p>You are responsible for the messages, files, images, drawings, profile information, and other content you send or receive with the application. Do not use Blinq Messenger to harass, impersonate, distribute illegal content, invade privacy, violate workplace or school rules, or break any applicable law.</p>"
         "<p>Exe Innovate is not responsible for how users choose to use the application, for content exchanged between users, or for consequences caused by misuse, unauthorized sharing, offensive messages, unsafe files, or communication with unintended recipients.</p>"
-        "<h3>Network, accounts, and privacy</h3>"
-        "<p>LAN Mode is designed for local-network communication and peer discovery. Users are responsible for choosing trusted networks, configuring firewall rules, and verifying who they communicate with.</p>"
-        "<p>Internet Mode uses a Blinq account and server connection to reach approved contacts outside the LAN. Users are responsible for protecting their account credentials, choosing contacts carefully, and following applicable rules for remote communication.</p>"
+        "<h3>Network and privacy</h3>"
+        "<p>Blinq Messenger uses local-network discovery and peer-to-peer connections. Users are responsible for choosing trusted networks, configuring firewall rules, and verifying who they communicate with.</p>"
+        
         "<h3>Files and security</h3>"
         "<p>Always be careful with files received from other users. Exe Innovate is not responsible for data loss, malware, unwanted files, disclosure of private information, or damage caused by files, images, links, or content exchanged through the app.</p>"
         "<h3>Included components</h3>"
@@ -4430,120 +4418,6 @@ void MainWindow::showHelp()
 {
     const QString helpPath = QCoreApplication::applicationDirPath() + QStringLiteral("/help.html");
     QDesktopServices::openUrl(QUrl::fromLocalFile(helpPath));
-}
-
-void MainWindow::showFeedbackDialog()
-{
-    if (!isInternetMode() || !m_internetRelay->isAuthenticated()) {
-        QMessageBox::information(dialogParent(),
-                                 tr("Send Feedback"),
-                                 tr("Please sign in to Internet Mode before sending feedback."));
-        return;
-    }
-
-    QDialog dialog(dialogParent());
-    dialog.setWindowTitle(tr("Send Feedback"));
-    dialog.resize(520, 460);
-    dialog.setStyleSheet(appStyleSheet());
-
-    auto *layout = new QVBoxLayout(&dialog);
-    layout->setContentsMargins(18, 18, 18, 16);
-    layout->setSpacing(10);
-
-    auto *title = new QLabel(tr("Send Feedback"), &dialog);
-    title->setStyleSheet(QStringLiteral("font-size:18px; font-weight:800; color:#0f172a; background:transparent;"));
-    layout->addWidget(title);
-
-    auto *intro = new QLabel(tr("Report a bug, share an idea, or send anything that helps improve Blinq Messenger."), &dialog);
-    intro->setWordWrap(true);
-    intro->setStyleSheet(QStringLiteral("color:#475569; background:transparent;"));
-    layout->addWidget(intro);
-
-    auto *form = new QFormLayout();
-    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-
-    auto *category = new QComboBox(&dialog);
-    category->addItems({tr("Bug report"), tr("Suggestion"), tr("Other")});
-    form->addRow(tr("Type"), category);
-
-    auto *contactEmail = new QLineEdit(&dialog);
-    contactEmail->setPlaceholderText(tr("Optional"));
-    form->addRow(tr("Contact email"), contactEmail);
-    layout->addLayout(form);
-
-    auto *message = new QTextEdit(&dialog);
-    message->setPlaceholderText(tr("Write your feedback here..."));
-    message->setMinimumHeight(150);
-    layout->addWidget(message, 1);
-
-    auto *includeDebug = new QCheckBox(tr("Include basic debug info"), &dialog);
-    includeDebug->setChecked(true);
-    layout->addWidget(includeDebug);
-
-    auto *status = new QLabel(&dialog);
-    status->setWordWrap(true);
-    status->setStyleSheet(QStringLiteral("color:#64748b; background:transparent;"));
-    layout->addWidget(status);
-
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
-    auto *sendButton = buttons->addButton(tr("Send"), QDialogButtonBox::AcceptRole);
-    layout->addWidget(buttons);
-
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-
-    QMetaObject::Connection sentConnection;
-    QMetaObject::Connection errorConnection;
-    sentConnection = connect(m_internetRelay, &InternetRelayService::feedbackSent, &dialog, [&] {
-        QObject::disconnect(sentConnection);
-        QObject::disconnect(errorConnection);
-        QMessageBox::information(&dialog, tr("Feedback Sent"), tr("Thanks. Your feedback was sent."));
-        dialog.accept();
-    });
-    errorConnection = connect(m_internetRelay, &InternetRelayService::errorOccurred, &dialog, [&](const QString &error) {
-        sendButton->setEnabled(true);
-        status->setText(error);
-    });
-
-    connect(sendButton, &QPushButton::clicked, &dialog, [&] {
-        const QString body = message->toPlainText().trimmed();
-        const QString email = contactEmail->text().trimmed();
-        if (body.size() < 10) {
-            status->setText(tr("Please enter a little more detail."));
-            return;
-        }
-        if (body.size() > 4000) {
-            status->setText(tr("Feedback must be 4000 characters or less."));
-            return;
-        }
-        if (!email.isEmpty()) {
-            static const QRegularExpression emailPattern(QStringLiteral("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"));
-            if (!emailPattern.match(email).hasMatch()) {
-                status->setText(tr("Enter a valid contact email address."));
-                return;
-            }
-        }
-
-        QStringList debug;
-        if (includeDebug->isChecked()) {
-            debug << tr("Application: %1").arg(QCoreApplication::applicationName());
-            debug << tr("Version: %1").arg(QCoreApplication::applicationVersion());
-            debug << tr("Qt version: %1").arg(QString::fromLatin1(qVersion()));
-            debug << tr("Mode: %1").arg(isInternetMode() ? tr("Internet Mode") : tr("LAN Mode"));
-            debug << tr("Blinq ID: %1").arg(m_settings.internetBlinqId);
-            debug << tr("Server state: %1").arg(m_internetRelay->isAuthenticated() ? tr("authenticated") : tr("not authenticated"));
-            debug << tr("Build date: %1 %2").arg(QStringLiteral(__DATE__), QStringLiteral(__TIME__));
-        }
-
-        sendButton->setEnabled(false);
-        status->setText(tr("Sending feedback..."));
-        m_internetRelay->sendFeedback(category->currentText(),
-                                      body,
-                                      email,
-                                      QStringLiteral("Windows"),
-                                      debug.join(QLatin1Char('\n')));
-    });
-
-    dialog.exec();
 }
 
 void MainWindow::showDonateDialog()
@@ -4582,7 +4456,7 @@ void MainWindow::showDonateDialog()
     titleLayout->setSpacing(3);
     auto *title = new QLabel(tr("Support Blinq Messenger"), titleBlock);
     title->setObjectName(QStringLiteral("DonateTitle"));
-    auto *subtitle = new QLabel(tr("Optional support for the Internet service"), titleBlock);
+    auto *subtitle = new QLabel(tr("Optional support for Blinq Messenger"), titleBlock);
     subtitle->setObjectName(QStringLiteral("DonateSubtitle"));
     titleLayout->addWidget(title);
     titleLayout->addWidget(subtitle);
@@ -4596,9 +4470,8 @@ void MainWindow::showDonateDialog()
     panelLayout->setSpacing(10);
 
     auto *body = new QLabel(tr(
-                                "Blinq Messenger is free to use, and LAN Mode works without a central chat server. "
-                                "Internet Mode depends on hosted services that have ongoing costs.\n\n"
-                                "If Blinq Messenger is useful to you, a voluntary donation helps keep the Internet service online and available. "
+                                "Blinq Messenger is free to use and is maintained independently.\n\n"
+                                "If the app is useful to you, a voluntary donation helps support continued development and maintenance. "
                                 "Donating is optional and never required to use the app."),
                             panel);
     body->setObjectName(QStringLiteral("DonateBody"));

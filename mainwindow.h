@@ -112,7 +112,6 @@ private:
     void showWelcomeDialog();
     void showAbout();
     void showHelp();
-    void showFeedbackDialog();
     void showDonateDialog();
     void showUpdateDialog();
     void showConnectionInfo();
