@@ -3951,7 +3951,7 @@ void MainWindow::playSound(QSoundEffect *sound)
 
             disconnect(*connection);
             delete connection;
-            const bool shouldPlay = m_pendingSoundPlays.remove(sound) > 0 && sound->status() == QSoundEffect::Ready;
+            const bool shouldPlay = m_pendingSoundPlays.remove(sound) && sound->status() == QSoundEffect::Ready;
             if (shouldPlay) {
                 playSound(sound);
             }
