@@ -1499,7 +1499,6 @@ void MainWindow::connectSignals()
                                                     ? tr("Now playing: %1").arg(m_currentMediaText)
                                                     : m_manualPersonalMessage;
         m_internetRelay->setPresence(m_statusCombo->currentText(), internetPersonalMessage);
-        m_internetRelay->setSearchable(m_settings.internetSearchable);
         if (wasRefreshing) {
             statusBar()->showMessage(tr("Internet connection refreshed."), 5000);
         }
@@ -1871,7 +1870,6 @@ void MainWindow::loadSettings()
     m_settings.muteSounds = settings.value(QStringLiteral("app/muteSounds"), false).toBool();
     m_settings.showPlayingInfo = settings.value(QStringLiteral("app/showPlayingInfo"), true).toBool();
     m_settings.hideTypingIndicator = settings.value(QStringLiteral("app/hideTypingIndicator"), false).toBool();
-    m_settings.internetSearchable = settings.value(QStringLiteral("internet/searchable"), true).toBool();
     m_settings.awayAutoReply = settings.value(QStringLiteral("app/awayAutoReply"), false).toBool();
     m_settings.awayAutoReplyMessage = settings.value(QStringLiteral("app/awayAutoReplyMessage"),
                                                      tr("I'm away right now. I'll reply when I'm back.")).toString();
@@ -1953,7 +1951,6 @@ void MainWindow::saveSettings() const
     settings.setValue(QStringLiteral("app/muteSounds"), m_settings.muteSounds);
     settings.setValue(QStringLiteral("app/showPlayingInfo"), m_settings.showPlayingInfo);
     settings.setValue(QStringLiteral("app/hideTypingIndicator"), m_settings.hideTypingIndicator);
-    settings.setValue(QStringLiteral("internet/searchable"), m_settings.internetSearchable);
     settings.setValue(QStringLiteral("app/awayAutoReply"), m_settings.awayAutoReply);
     settings.setValue(QStringLiteral("app/awayAutoReplyMessage"), m_settings.awayAutoReplyMessage);
     settings.setValue(QStringLiteral("app/manualPersonalMessage"), m_manualPersonalMessage);
@@ -3830,7 +3827,6 @@ void MainWindow::showSettings()
     m_chatService->setLocalPersonalMessage(showMedia ? tr("Now playing: %1").arg(m_currentMediaText) : m_manualPersonalMessage);
     if (isInternetMode()) {
         if (m_internetRelay->isAuthenticated()) {
-            m_internetRelay->setSearchable(m_settings.internetSearchable);
         }
         rebuildInternetContacts();
         updateNetworkStatus();

@@ -22,7 +22,6 @@ struct AppSettings
     bool hideTypingIndicator = false;
     bool awayAutoReply = false;
     QString awayAutoReplyMessage = QStringLiteral("I'm away right now. I'll reply when I'm back.");
-    bool internetSearchable = true;
     bool directMessageNotifications = true;
     bool publicChatNotifications = true;
     QString appMode = QStringLiteral("lan");
