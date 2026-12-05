@@ -554,7 +554,13 @@ void LanChatService::connectToAddress(const QString &address)
 
 void LanChatService::setLocalStatus(const QString &status)
 {
-    if (status.trimmed().isEmpty() || status == m_localStatus) {
+    if (status.trimmed().isEmpty()) {
+        return;
+    }
+    if (status == m_localStatus) {
+        if (m_localIdle && status == tr("Available")) {
+            setLocalIdle(false);
+        }
         return;
     }
 
