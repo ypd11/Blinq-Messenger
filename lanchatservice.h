@@ -160,6 +160,7 @@ private:
     QTcpServer *m_tcpServer = nullptr;
     QTimer m_presenceTimer;
     QTimer m_pruneTimer;
+    int m_directPresenceTicks = 0;
     QHash<QString, ChatPeer> m_peers;
     QSet<QString> m_seenPublicMessageIds;
     QHash<QString, QSharedPointer<QAtomicInt>> m_activeOutTransfers;
