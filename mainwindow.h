@@ -83,15 +83,6 @@ private:
     void removePeer(const QString &peerId, bool appClosed);
     void openChat(const QString &peerId);
     void openPublicChat();
-    void showInternetSignInDialog();
-    void showPasswordResetDialog(const QString &identifier = QString());
-    void showAddInternetContactDialog();
-    void switchAppMode();
-    bool canReachInternetServer(QString *errorMessage = nullptr) const;
-    void signOutBlinqAccount();
-    void deleteBlinqAccount();
-    void changeBlinqPassword();
-    void handleInternetServerUnavailable(const QString &reason);
     void restartApplication();
     void sendPendingReadReceipts(const QString &peerId);
     void changeDisplayName();
