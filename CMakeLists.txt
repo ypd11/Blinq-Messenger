@@ -45,17 +45,11 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         MANUAL_FINALIZATION
         ${PROJECT_SOURCES}
     )
-# Define target properties for Android with Qt 6 as:
-#    set_property(TARGET BlinqMessenger APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
-#                 ${CMAKE_CURRENT_SOURCE_DIR}/android)
-# For more information, see https://doc.qt.io/qt-6/qt-add-executable.html#target-creation
 else()
     if(ANDROID)
         add_library(BlinqMessenger SHARED
             ${PROJECT_SOURCES}
         )
-# Define properties for Android with Qt 5 after find_package() calls as:
-#    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
     else()
         add_executable(BlinqMessenger
             ${PROJECT_SOURCES}
@@ -66,25 +60,22 @@ endif()
 target_link_libraries(BlinqMessenger PRIVATE Qt${QT_VERSION_MAJOR}::Multimedia Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Widgets)
 target_compile_definitions(BlinqMessenger PRIVATE BLINQ_APP_VERSION="${PROJECT_VERSION}")
 if(WIN32)
-    target_link_libraries(BlinqMessenger PRIVATE winmm bcrypt shell32 user32)
-
-    # C++/WinRT requires the MSVC toolchain. MinGW builds use the
-    # WindowsMediaWatcher stub so the LAN app remains buildable with Qt MinGW.
-    if(MSVC)
-        file(GLOB WINSDK_CPPWINRT_DIRS "C:/Program Files (x86)/Windows Kits/10/Include/*/cppwinrt")
-        if(WINSDK_CPPWINRT_DIRS)
-            list(SORT WINSDK_CPPWINRT_DIRS)
-            list(GET WINSDK_CPPWINRT_DIRS -1 WINSDK_CPPWINRT_DIR)
-            target_include_directories(BlinqMessenger PRIVATE "${WINSDK_CPPWINRT_DIR}")
-        endif()
-        target_link_libraries(BlinqMessenger PRIVATE windowsapp)
+    # The media watcher consumes Windows Global System Media Transport
+    # Controls through C++/WinRT. MinGW supports the standard C++ projection;
+    # the Windows SDK headers and MinGW windowsapp import library are required.
+    file(GLOB WINSDK_CPPWINRT_DIRS "C:/Program Files (x86)/Windows Kits/10/Include/*/cppwinrt")
+    if(NOT WINSDK_CPPWINRT_DIRS)
+        message(FATAL_ERROR
+            "Windows SDK C++/WinRT headers are missing. Install the Windows 11 SDK "
+            "(10.0.26100.0) with C++ headers in Visual Studio Installer, then reconfigure.")
     endif()
+    list(SORT WINSDK_CPPWINRT_DIRS)
+    list(GET WINSDK_CPPWINRT_DIRS -1 WINSDK_CPPWINRT_DIR)
+    target_include_directories(BlinqMessenger PRIVATE "${WINSDK_CPPWINRT_DIR}")
+    target_link_libraries(BlinqMessenger PRIVATE winmm bcrypt windowsapp shell32 user32)
 endif()
 
 
-# Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
-# If you are developing for iOS or macOS you should consider setting an
-# explicit, fixed bundle identifier manually though.
 if(${QT_VERSION} VERSION_LESS 6.1.0)
   set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.exeinnovate.BlinqMessenger)
 endif()

@@ -2,7 +2,7 @@
 
 #include <QCoreApplication>
 
-#if defined(Q_OS_WIN) && defined(_MSC_VER)
+#ifdef Q_OS_WIN
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Media.Control.h>
 #include <winrt/base.h>
@@ -17,7 +17,7 @@ QString cleanMediaPart(const QString &text)
     return result.simplified();
 }
 
-#if defined(Q_OS_WIN) && defined(_MSC_VER)
+#ifdef Q_OS_WIN
 QString fromHString(const winrt::hstring &text)
 {
     return cleanMediaPart(QString::fromWCharArray(text.c_str()));
@@ -40,7 +40,7 @@ void WindowsMediaWatcher::start()
 
 void WindowsMediaWatcher::poll()
 {
-#if defined(Q_OS_WIN) && defined(_MSC_VER)
+#ifdef Q_OS_WIN
     QString mediaText;
     try {
         static bool apartmentInitialized = false;
@@ -84,13 +84,6 @@ void WindowsMediaWatcher::poll()
     if (mediaText != m_lastText) {
         m_lastText = mediaText;
         emit mediaTextChanged(mediaText);
-    }
-#else
-    // C++/WinRT is only supported by the MSVC build. Keep the watcher
-    // inactive with MinGW rather than making the entire application fail to build.
-    if (!m_lastText.isEmpty()) {
-        m_lastText.clear();
-        emit mediaTextChanged(QString());
     }
 #endif
 }
