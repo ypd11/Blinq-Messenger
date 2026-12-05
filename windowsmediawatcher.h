@@ -4,12 +4,17 @@
 #include <QObject>
 #include <QTimer>
 
+#include <atomic>
+#include <thread>
+
 class WindowsMediaWatcher : public QObject
 {
     Q_OBJECT
 
 public:
     explicit WindowsMediaWatcher(QObject *parent = nullptr);
+    ~WindowsMediaWatcher() override;
+
     void start();
 
 signals:
@@ -20,6 +25,8 @@ private:
 
     QTimer m_timer;
     QString m_lastText;
+    std::atomic_bool m_running{false};
+    std::thread m_workerThread;
 };
 
 #endif // WINDOWSMEDIAWATCHER_H
