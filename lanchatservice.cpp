@@ -274,6 +274,32 @@ LanChatService::LanChatService(QObject *parent)
 
 LanChatService::~LanChatService()
 {
+    // Notify known peers over TCP before the event loop and listener are torn down.
+    QJsonObject offline;
+    offline.insert(QStringLiteral("type"), QStringLiteral("presenceBye"));
+    offline.insert(QStringLiteral("id"), m_localId);
+    const QByteArray json = QJsonDocument(offline).toJson(QJsonDocument::Compact);
+
+    for (const ChatPeer &peer : std::as_const(m_peers)) {
+        if (peer.address.isNull() || peer.port == 0) {
+            continue;
+        }
+        QTcpSocket socket;
+        socket.connectToHost(peer.address, peer.port);
+        if (!socket.waitForConnected(500)) {
+            continue;
+        }
+        QByteArray frame;
+        QDataStream stream(&frame, QIODevice::WriteOnly);
+        stream.setByteOrder(QDataStream::BigEndian);
+        stream << static_cast<quint32>(json.size());
+        frame.append(json);
+        socket.write(frame);
+        socket.waitForBytesWritten(500);
+        socket.disconnectFromHost();
+    }
+
+    // UDP covers peers that have not yet completed a TCP handshake.
     sendPresenceMessage(QStringLiteral("bye"));
 }
 
@@ -1139,6 +1165,9 @@ void LanChatService::handlePresence(const QJsonObject &message, const QHostAddre
 
     if (isNewPeer) {
         emit peerJoined(peer);
+        // A hello is also a request for a reciprocal introduction. This
+        // repairs one-way UDP discovery when only one broadcast gets through.
+        sendDirectPresenceUpdate(true);
     } else {
         emit peerUpdated(peer);
     }
