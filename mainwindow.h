@@ -193,6 +193,7 @@ private:
     QSoundEffect *m_notificationSound = nullptr;
     QSoundEffect *m_whistleSound = nullptr;
     QTimer *m_chatIdleTimer = nullptr;
+    QTimer *m_systemIdleTimer = nullptr;
     QTimer *m_networkStatusTimer = nullptr;
     QAction *m_muteSoundsAction = nullptr;
     bool m_reallyQuit = false;
