@@ -1142,6 +1142,7 @@ void LanChatService::handlePresence(const QJsonObject &message, const QHostAddre
 
     // Keep profile data received over TCP when later UDP hellos omit it.
     ChatPeer peer = m_peers.value(peerId);
+    const ChatPeer previousPeer = peer;
     peer.id = peerId;
     peer.name = message.value(QStringLiteral("name")).toString(peer.name.isEmpty() ? tr("Unknown") : peer.name);
     peer.status = message.value(QStringLiteral("status")).toString(peer.status.isEmpty() ? tr("Available") : peer.status);
@@ -1173,7 +1174,15 @@ void LanChatService::handlePresence(const QJsonObject &message, const QHostAddre
         // A hello is also a request for a reciprocal introduction. This
         // repairs one-way UDP discovery when only one broadcast gets through.
         sendDirectPresenceUpdate(true);
-    } else {
+    } else if (previousPeer.name != peer.name
+               || previousPeer.status != peer.status
+               || previousPeer.personalMessage != peer.personalMessage
+               || previousPeer.themeColor != peer.themeColor
+               || previousPeer.avatarData != peer.avatarData
+               || previousPeer.publicChatOpen != peer.publicChatOpen
+               || previousPeer.protocolVersion != peer.protocolVersion) {
+        // Heartbeats refresh lastSeen and network details, but should not
+        // trigger a full contacts-list rebuild when the visible profile is unchanged.
         emit peerUpdated(peer);
     }
 }
@@ -1231,6 +1240,7 @@ void LanChatService::handleChatSocket(QTcpSocket *socket)
 
         const bool isNewPeer = !m_peers.contains(peerId);
         ChatPeer peer = m_peers.value(peerId);
+        const ChatPeer previousPeer = peer;
         peer.id = peerId;
         peer.name = payload.value(QStringLiteral("name")).toString(peer.name.isEmpty() ? tr("Unknown") : peer.name);
         peer.status = payload.value(QStringLiteral("status")).toString(peer.status.isEmpty() ? tr("Available") : peer.status);
@@ -1264,7 +1274,14 @@ void LanChatService::handleChatSocket(QTcpSocket *socket)
         m_peers.insert(peer.id, peer);
         if (isNewPeer) {
             emit peerJoined(peer);
-        } else {
+        } else if (previousPeer.name != peer.name
+                   || previousPeer.status != peer.status
+                   || previousPeer.personalMessage != peer.personalMessage
+                   || previousPeer.themeColor != peer.themeColor
+                   || previousPeer.avatarData != peer.avatarData
+                   || previousPeer.publicChatOpen != peer.publicChatOpen
+                   || previousPeer.protocolVersion != peer.protocolVersion) {
+            // Ignore routine TCP presence refreshes when nothing visible changed.
             emit peerUpdated(peer);
         }
         return;
