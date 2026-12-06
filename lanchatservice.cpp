@@ -392,6 +392,11 @@ void LanChatService::start()
                                .arg(m_discoveryError));
     }
 
+    // Network-interface enumeration is relatively expensive on Windows.
+    // Refresh the broadcast destinations only when networking starts or refreshes,
+    // not on every two-second presence announcement.
+    refreshBroadcastAddresses();
+
     bool tcpBound = false;
     m_usingFallbackDirectTcpPort = false;
     for (quint16 port = DirectTcpPortStart; port <= DirectTcpPortEnd; ++port) {
@@ -899,28 +904,7 @@ void LanChatService::sendPublicMessage(const QString &message, bool isHtml)
     payload.insert(QStringLiteral("isHtml"), isHtml);
 
     const QByteArray data = QJsonDocument(payload).toJson(QJsonDocument::Compact);
-    QSet<QHostAddress> broadcastAddresses;
-    broadcastAddresses.insert(QHostAddress::Broadcast);
-
-    const auto interfaces = QNetworkInterface::allInterfaces();
-    for (const QNetworkInterface &networkInterface : interfaces) {
-        const bool canBroadcast = networkInterface.flags().testFlag(QNetworkInterface::CanBroadcast);
-        const bool isRunning = networkInterface.flags().testFlag(QNetworkInterface::IsRunning);
-        const bool isLoopback = networkInterface.flags().testFlag(QNetworkInterface::IsLoopBack);
-        if (!canBroadcast || !isRunning || isLoopback) {
-            continue;
-        }
-
-        const auto entries = networkInterface.addressEntries();
-        for (const QNetworkAddressEntry &entry : entries) {
-            const QHostAddress broadcast = entry.broadcast();
-            if (broadcast.protocol() == QAbstractSocket::IPv4Protocol && !broadcast.isNull()) {
-                broadcastAddresses.insert(broadcast);
-            }
-        }
-    }
-
-    for (const QHostAddress &broadcastAddress : std::as_const(broadcastAddresses)) {
+    for (const QHostAddress &broadcastAddress : std::as_const(m_broadcastAddresses)) {
         m_udpSocket->writeDatagram(data, broadcastAddress, DiscoveryPort);
     }
     emit publicMessageSent(trimmed, messageId, isHtml);
@@ -1753,6 +1737,30 @@ void LanChatService::sendSilentJsonPayload(const ChatPeer &peer, const QJsonObje
         socket->flush();
         socket->disconnectFromHost();
     });
+}
+
+void LanChatService::refreshBroadcastAddresses()
+{
+    m_broadcastAddresses.clear();
+    m_broadcastAddresses.insert(QHostAddress::Broadcast);
+
+    const auto interfaces = QNetworkInterface::allInterfaces();
+    for (const QNetworkInterface &networkInterface : interfaces) {
+        const bool canBroadcast = networkInterface.flags().testFlag(QNetworkInterface::CanBroadcast);
+        const bool isRunning = networkInterface.flags().testFlag(QNetworkInterface::IsRunning);
+        const bool isLoopback = networkInterface.flags().testFlag(QNetworkInterface::IsLoopBack);
+        if (!canBroadcast || !isRunning || isLoopback) {
+            continue;
+        }
+
+        const auto entries = networkInterface.addressEntries();
+        for (const QNetworkAddressEntry &entry : entries) {
+            const QHostAddress broadcast = entry.broadcast();
+            if (broadcast.protocol() == QAbstractSocket::IPv4Protocol && !broadcast.isNull()) {
+                m_broadcastAddresses.insert(broadcast);
+            }
+        }
+    }
 }
 
 void LanChatService::sendPresenceMessage(const QString &type)
