@@ -1156,14 +1156,21 @@ void LanChatService::handlePresence(const QJsonObject &message, const QHostAddre
         return;
     }
 
-    ChatPeer peer;
+    // Keep profile data received over TCP when later UDP hellos omit it.
+    ChatPeer peer = m_peers.value(peerId);
     peer.id = peerId;
-    peer.name = message.value(QStringLiteral("name")).toString(tr("Unknown"));
-    peer.status = message.value(QStringLiteral("status")).toString(tr("Available"));
-    peer.personalMessage = message.value(QStringLiteral("personalMessage")).toString();
-    peer.themeColor = message.value(QStringLiteral("themeColor")).toString();
-    peer.avatarData = QByteArray::fromBase64(message.value(QStringLiteral("avatar")).toString().toLatin1());
-    peer.publicKeyData = QByteArray::fromBase64(message.value(QStringLiteral("publicKey")).toString().toLatin1());
+    peer.name = message.value(QStringLiteral("name")).toString(peer.name.isEmpty() ? tr("Unknown") : peer.name);
+    peer.status = message.value(QStringLiteral("status")).toString(peer.status.isEmpty() ? tr("Available") : peer.status);
+    peer.personalMessage = message.value(QStringLiteral("personalMessage")).toString(peer.personalMessage);
+    peer.themeColor = message.value(QStringLiteral("themeColor")).toString(peer.themeColor);
+    const QString avatar = message.value(QStringLiteral("avatar")).toString();
+    if (!avatar.isEmpty()) {
+        peer.avatarData = QByteArray::fromBase64(avatar.toLatin1());
+    }
+    const QString publicKey = message.value(QStringLiteral("publicKey")).toString();
+    if (!publicKey.isEmpty()) {
+        peer.publicKeyData = QByteArray::fromBase64(publicKey.toLatin1());
+    }
     peer.address = sender;
     peer.port = static_cast<quint16>(message.value(QStringLiteral("port")).toInt());
     peer.lastSeen = QDateTime::currentDateTimeUtc();
