@@ -121,6 +121,7 @@ private:
     bool allowsPrivateInteraction(const QString &peerId, const QHostAddress &senderAddress = QHostAddress()) const;
     QString privateInteractionRejectReason() const;
     void sendPrivateChatReject(const QString &peerId, const QString &reason);
+    void refreshBroadcastAddresses();
     void sendPresenceMessage(const QString &type);
     void sendDirectPresenceUpdate(bool includeLargeProfile = false);
     void sendDirectPresenceBye();
@@ -142,6 +143,7 @@ private:
     static constexpr int PeerTimeoutMs = 45000;
 
     QSet<QString> m_pendingManualConnectionHosts;
+    QSet<QHostAddress> m_broadcastAddresses;
     QString m_localId;
     QString m_localName;
     QString m_localStatus;
