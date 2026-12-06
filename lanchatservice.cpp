@@ -1761,8 +1761,7 @@ void LanChatService::sendPresenceMessage(const QString &type)
     payload.insert(QStringLiteral("status"), effectiveLocalStatus());
     payload.insert(QStringLiteral("personalMessage"), m_localPersonalMessage);
     payload.insert(QStringLiteral("themeColor"), m_localThemeColor);
-    payload.insert(QStringLiteral("avatar"), QString::fromLatin1(m_localAvatarData.toBase64()));
-    payload.insert(QStringLiteral("publicKey"), QString::fromLatin1(m_publicKeyData.toBase64()));
+    // Full profile data is exchanged over TCP, not UDP discovery.
     payload.insert(QStringLiteral("port"), static_cast<int>(m_tcpServer->serverPort()));
     payload.insert(QStringLiteral("publicChatOpen"), m_publicChatOpen);
     payload.insert(QStringLiteral("protocolVersion"), ProtocolVersion);
