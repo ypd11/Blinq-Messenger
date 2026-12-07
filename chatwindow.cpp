@@ -191,7 +191,8 @@ QString messageBlockHtml(const QString &sender,
                          const QString &timestamp,
                          bool outgoing,
                          const QString &statusHtml = QString(),
-                         const QColor &outgoingAccent = QColor())
+                         const QColor &outgoingAccent = QColor(),
+                         const QString &displayStyle = QStringLiteral("modern"))
 {
     const QString nameColor = outgoing ? QStringLiteral("#075985") : QStringLiteral("#155e75");
     const QString accentColor = outgoing && outgoingAccent.isValid()
@@ -201,6 +202,20 @@ QString messageBlockHtml(const QString &sender,
                              ? timestamp.toHtmlEscaped()
                              : QStringLiteral("%1&nbsp;&nbsp;%2").arg(timestamp.toHtmlEscaped(), statusHtml);
 
+    if (displayStyle == QStringLiteral("msn")) {
+        const QString msnNameColor = outgoing ? QStringLiteral("#0066cc") : QStringLiteral("#008000");
+        return QStringLiteral(
+                   "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">"
+                   "<tr><td style=\"padding:4px 12px 0 12px;\">"
+                   "<span style=\"color:%1; font-weight:700; font-size:9pt;\">%2</span>"
+                   "&nbsp;&nbsp;<span style=\"color:#777777; font-size:8pt;\">%3</span>"
+                   "</td></tr>"
+                   "<tr><td style=\"padding:1px 12px 8px 12px;\">"
+                   "<div style=\"color:#222222; font-size:10pt;\">%4</div>"
+                   "</td></tr></table>")
+            .arg(msnNameColor, sender.toHtmlEscaped(), meta, contentHtml);
+    }
+
     if (outgoing) {
         return QStringLiteral(
                    "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">"
@@ -209,7 +224,7 @@ QString messageBlockHtml(const QString &sender,
                    "<td width=\"82%\" align=\"right\" style=\"padding:3px 12px 6px 12px;\">"
                    "<div align=\"right\"><span style=\"color:%1; font-weight:700; font-size:9pt;\">%2</span>"
                    "&nbsp;&nbsp;<span style=\"color:#64748b; font-size:8pt;\">%3</span></div>"
-                   "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><tr>"
+                   "<table cellspacing=\"0\" cellpadding=\"0\" align=\"right\"><tr>"
                    "<td bgcolor=\"#e0f2fe\" style=\"padding:9px 12px;\"><div align=\"right\" style=\"color:#111827; font-size:11pt; margin-top:1px;\">%4</div></td>"
                    "<td width=\"3\" bgcolor=\"%5\"></td>"
                    "</tr></table>"
@@ -229,7 +244,7 @@ QString messageBlockHtml(const QString &sender,
                "<td width=\"82%\" align=\"left\" style=\"padding:3px 12px 6px 12px;\">"
                "<div align=\"left\"><span style=\"color:%1; font-weight:700; font-size:9pt;\">%2</span>"
                "&nbsp;&nbsp;<span style=\"color:#64748b; font-size:8pt;\">%3</span></div>"
-               "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><tr>"
+               "<table cellspacing=\"0\" cellpadding=\"0\" align=\"left\"><tr>"
                "<td width=\"3\" bgcolor=\"%5\"></td>"
                "<td bgcolor=\"#f1f5f9\" style=\"padding:9px 12px;\"><div align=\"left\" style=\"color:#111827; font-size:11pt; margin-top:1px;\">%4</div></td>"
                "</tr></table>"
@@ -244,31 +259,34 @@ QString messageBlockHtml(const QString &sender,
              accentColor);
 }
 
-QString basicIncomingHtml(const QString &sender, const QString &message, bool isHtml)
+QString basicIncomingHtml(const QString &sender, const QString &message, bool isHtml, const QString &displayStyle = QStringLiteral("modern"))
 {
-    return messageBlockHtml(sender, displayMessageHtml(message, isHtml), chatTimestamp(), false);
+    return messageBlockHtml(sender, displayMessageHtml(message, isHtml), chatTimestamp(), false, QString(), QColor(), displayStyle);
 }
 
 QString basicIncomingHtml(const QString &sender,
                           const QString &message,
                           const QString &timestamp,
-                          bool isHtml)
+                          bool isHtml,
+                          const QString &displayStyle = QStringLiteral("modern"))
 {
-    return messageBlockHtml(sender, displayMessageHtml(message, isHtml), timestamp, false);
+    return messageBlockHtml(sender, displayMessageHtml(message, isHtml), timestamp, false, QString(), QColor(), displayStyle);
 }
 
 QString basicOutgoingHtml(const QString &message,
                           const QString &timestamp,
                           const QString &status,
                           bool isHtml,
-                          const QColor &accentColor = QColor())
+                          const QColor &accentColor = QColor(),
+                          const QString &displayStyle = QStringLiteral("modern"))
 {
     return messageBlockHtml(QStringLiteral("Me"),
                             displayMessageHtml(message, isHtml),
                             timestamp,
                             true,
                             receiptIconHtml(status),
-                            accentColor);
+                            accentColor,
+                            displayStyle);
 }
 
 QString systemBubbleHtml(const QString &message)
@@ -291,7 +309,7 @@ void setPlainNativeWindowTitle(QWidget *window, const QString &title)
 #endif
 }
 
-QString imageMessageHtml(const QString &sender, const QString &fileName, const QString &filePath, bool outgoing)
+QString imageMessageHtml(const QString &sender, const QString &fileName, const QString &filePath, bool outgoing, const QString &displayStyle)
 {
     const QString fileUrl = QUrl::fromLocalFile(filePath).toString();
     QUrl saveUrl(QStringLiteral("blinq-save-image:"));
@@ -311,7 +329,7 @@ QString imageMessageHtml(const QString &sender, const QString &fileName, const Q
                                        fileName.toHtmlEscaped(),
                                        saveUrl.toString());
 
-    return messageBlockHtml(sender, imageHtml, chatTimestamp(), outgoing);
+    return messageBlockHtml(sender, imageHtml, chatTimestamp(), outgoing, QString(), QColor(), displayStyle);
 }
 
 QString safePeerHistoryFileName(const QString &peerId)
@@ -332,9 +350,10 @@ QString historyPathForPeer(const QString &peerId)
 
 }
 
-ChatWindow::ChatWindow(const QString &peerId, QWidget *parent)
+ChatWindow::ChatWindow(const QString &peerId, const QString &messageDisplayStyle, QWidget *parent)
     : QMainWindow(parent)
     , m_peerId(peerId)
+    , m_messageDisplayStyle(messageDisplayStyle == QStringLiteral("msn") ? QStringLiteral("msn") : QStringLiteral("modern"))
 {
     buildUi();
     connectSignals();
@@ -344,6 +363,11 @@ ChatWindow::ChatWindow(const QString &peerId, QWidget *parent)
 QString ChatWindow::peerId() const
 {
     return m_peerId;
+}
+
+void ChatWindow::setMessageDisplayStyle(const QString &style)
+{
+    m_messageDisplayStyle = style == QStringLiteral("msn") ? QStringLiteral("msn") : QStringLiteral("modern");
 }
 
 void ChatWindow::setPeerDetails(const QString &name, const QString &status, const QByteArray &avatarData, const QDateTime &lastSeen, const QColor &themeColor)
@@ -369,7 +393,7 @@ void ChatWindow::appendIncomingMessage(const QString &sender, const QString &mes
     noteNewMessageMarker();
 
     const QString timestamp = chatTimestamp();
-    appendHtmlLine(basicIncomingHtml(sender, message, timestamp, isHtml));
+    appendHtmlLine(basicIncomingHtml(sender, message, timestamp, isHtml, m_messageDisplayStyle));
     if (!messageId.isEmpty()) {
         MessageRecord record;
         record.sender = sender;
@@ -385,7 +409,7 @@ void ChatWindow::appendIncomingMessage(const QString &sender, const QString &mes
 void ChatWindow::appendOutgoingMessage(const QString &message, const QString &messageId, bool isHtml)
 {
     const QString timestamp = chatTimestamp();
-    const QString html = basicOutgoingHtml(message, timestamp, QStringLiteral("Sent"), isHtml, m_localAccentColor);
+    const QString html = basicOutgoingHtml(message, timestamp, QStringLiteral("Sent"), isHtml, m_localAccentColor, m_messageDisplayStyle);
     appendHtmlLine(html);
     if (!messageId.isEmpty()) {
         m_outgoingLineIndexes.insert(messageId, m_transcriptLines.size() - 1);
@@ -429,9 +453,10 @@ void ChatWindow::updateMessageStatus(const QString &messageId, const QString &st
                                                          recordIt->timestamp,
                                                          status,
                                                          recordIt->isHtml,
-                                                         m_localAccentColor);
+                                                         m_localAccentColor,
+                                                         m_messageDisplayStyle);
     } else {
-        m_transcriptLines[lineIndex] = basicOutgoingHtml(*messageIt, timestamp, status, m_outgoingHtmlModes.value(messageId, false), m_localAccentColor);
+        m_transcriptLines[lineIndex] = basicOutgoingHtml(*messageIt, timestamp, status, m_outgoingHtmlModes.value(messageId, false), m_localAccentColor, m_messageDisplayStyle);
     }
     renderTranscript();
     saveHistory();
@@ -476,7 +501,7 @@ void ChatWindow::appendIncomingFile(const QString &sender, const QString &fileNa
         noteNewMessageMarker();
 
         if (isDisplayableImage(fileName, data)) {
-            appendHtmlLine(imageMessageHtml(sender, QFileInfo(targetPath).fileName(), targetPath, false));
+            appendHtmlLine(imageMessageHtml(sender, QFileInfo(targetPath).fileName(), targetPath, false, m_messageDisplayStyle));
             return;
         }
         appendSystemMessage(tr("%1 sent %2. Saved to %3").arg(sender, QFileInfo(targetPath).fileName(), targetPath));
@@ -493,7 +518,7 @@ void ChatWindow::appendFileTransferStarted(const QString &sender, const QString 
 void ChatWindow::appendOutgoingFile(const QString &fileName, const QString &filePath, bool isImage)
 {
     if (isImage && !filePath.isEmpty()) {
-        appendHtmlLine(imageMessageHtml(tr("Me"), fileName, filePath, true));
+        appendHtmlLine(imageMessageHtml(tr("Me"), fileName, filePath, true, m_messageDisplayStyle));
         return;
     }
     appendSystemMessage(tr("Sent file: %1").arg(fileName));
