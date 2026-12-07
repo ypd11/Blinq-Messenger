@@ -1,6 +1,7 @@
 #include "settingsdialog.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -75,6 +76,27 @@ SettingsDialog::SettingsDialog(const AppSettings &settings, QWidget *parent)
     behaviorLayout->addStretch();
     connect(m_awayAutoReplyCheck, &QCheckBox::toggled, m_awayAutoReplyEdit, &QLineEdit::setEnabled);
     tabs->addTab(behaviorPage, tr("Behavior"));
+
+    auto *chatPage = new QWidget(tabs);
+    auto *chatLayout = new QVBoxLayout(chatPage);
+    chatLayout->setContentsMargins(12, 12, 12, 12);
+    chatLayout->setSpacing(8);
+    auto *messageStyleLabel = new QLabel(tr("Message Display Style"), chatPage);
+    m_messageDisplayStyleCombo = new QComboBox(chatPage);
+    m_messageDisplayStyleCombo->addItem(tr("Modern"), QStringLiteral("modern"));
+    m_messageDisplayStyleCombo->addItem(tr("MSN Messenger"), QStringLiteral("msn"));
+    const int messageStyleIndex = m_messageDisplayStyleCombo->findData(settings.messageDisplayStyle);
+    m_messageDisplayStyleCombo->setCurrentIndex(messageStyleIndex >= 0 ? messageStyleIndex : 0);
+    auto *messageStyleDescription = new QLabel(
+        tr("Modern uses compact message containers. MSN Messenger uses a classic conversation transcript."),
+        chatPage);
+    messageStyleDescription->setWordWrap(true);
+    messageStyleDescription->setStyleSheet(QStringLiteral("color:#64748b;"));
+    chatLayout->addWidget(messageStyleLabel);
+    chatLayout->addWidget(m_messageDisplayStyleCombo);
+    chatLayout->addWidget(messageStyleDescription);
+    chatLayout->addStretch();
+    tabs->addTab(chatPage, tr("Chat"));
 
     auto *blockedPage = new QWidget(tabs);
     auto *blockedLayout = new QVBoxLayout(blockedPage);
@@ -223,6 +245,7 @@ AppSettings SettingsDialog::settings() const
     result.showNotifications = m_notificationsCheck->isChecked();
     result.directMessageNotifications = m_directNotificationsCheck->isChecked();
     result.publicChatNotifications = m_publicNotificationsCheck->isChecked();
+    result.messageDisplayStyle = m_messageDisplayStyleCombo->currentData().toString();
     result.minimizeToTray = m_minimizeToTrayCheck->isChecked();
     result.openChatOnMessage = m_openChatOnMessageCheck->isChecked();
     result.launchWithWindows = m_launchWithWindowsCheck->isChecked();
