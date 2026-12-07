@@ -367,7 +367,40 @@ QString ChatWindow::peerId() const
 
 void ChatWindow::setMessageDisplayStyle(const QString &style)
 {
-    m_messageDisplayStyle = style == QStringLiteral("msn") ? QStringLiteral("msn") : QStringLiteral("modern");
+    const QString normalizedStyle = style == QStringLiteral("msn")
+                                        ? QStringLiteral("msn")
+                                        : QStringLiteral("modern");
+    if (m_messageDisplayStyle == normalizedStyle) {
+        return;
+    }
+
+    m_messageDisplayStyle = normalizedStyle;
+
+    for (auto it = m_messageRecords.constBegin(); it != m_messageRecords.constEnd(); ++it) {
+        const int lineIndex = m_messageLineIndexes.value(it.key(), -1);
+        if (lineIndex < 0 || lineIndex >= m_transcriptLines.size()) {
+            continue;
+        }
+
+        const MessageRecord &record = it.value();
+        if (record.outgoing) {
+            m_transcriptLines[lineIndex] = basicOutgoingHtml(record.message,
+                                                             record.timestamp,
+                                                             record.status,
+                                                             record.isHtml,
+                                                             m_localAccentColor,
+                                                             m_messageDisplayStyle);
+        } else {
+            m_transcriptLines[lineIndex] = basicIncomingHtml(record.sender,
+                                                             record.message,
+                                                             record.timestamp,
+                                                             record.isHtml,
+                                                             m_messageDisplayStyle);
+        }
+    }
+
+    renderTranscript();
+    saveHistory();
 }
 
 void ChatWindow::setPeerDetails(const QString &name, const QString &status, const QByteArray &avatarData, const QDateTime &lastSeen, const QColor &themeColor)
