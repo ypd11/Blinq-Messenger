@@ -1552,6 +1552,10 @@ void MainWindow::loadSettings()
     m_settings.showNotifications = settings.value(QStringLiteral("app/showNotifications"), true).toBool();
     m_settings.directMessageNotifications = settings.value(QStringLiteral("app/directMessageNotifications"), true).toBool();
     m_settings.publicChatNotifications = settings.value(QStringLiteral("app/publicChatNotifications"), true).toBool();
+    m_settings.messageDisplayStyle = settings.value(QStringLiteral("app/messageDisplayStyle"), QStringLiteral("modern")).toString();
+    if (m_settings.messageDisplayStyle != QStringLiteral("msn")) {
+        m_settings.messageDisplayStyle = QStringLiteral("modern");
+    }
     m_settings.minimizeToTray = settings.value(QStringLiteral("app/minimizeToTray"), true).toBool();
     m_settings.openChatOnMessage = settings.value(QStringLiteral("app/openChatOnMessage"), false).toBool();
     m_settings.launchWithWindows = settings.value(QStringLiteral("app/launchWithWindows"), false).toBool();
@@ -1610,6 +1614,7 @@ void MainWindow::saveSettings() const
     settings.setValue(QStringLiteral("app/showNotifications"), m_settings.showNotifications);
     settings.setValue(QStringLiteral("app/directMessageNotifications"), m_settings.directMessageNotifications);
     settings.setValue(QStringLiteral("app/publicChatNotifications"), m_settings.publicChatNotifications);
+    settings.setValue(QStringLiteral("app/messageDisplayStyle"), m_settings.messageDisplayStyle);
     settings.setValue(QStringLiteral("app/minimizeToTray"), m_settings.minimizeToTray);
     settings.setValue(QStringLiteral("app/openChatOnMessage"), m_settings.openChatOnMessage);
     settings.setValue(QStringLiteral("app/launchWithWindows"), m_settings.launchWithWindows);
@@ -2619,6 +2624,13 @@ void MainWindow::showSettings()
     const bool wasClearingPrivateChats = previousSettings.clearPrivateChatsOnClose;
     AppSettings updatedSettings = dialog.settings();
     m_settings = updatedSettings;
+    if (previousSettings.messageDisplayStyle != m_settings.messageDisplayStyle) {
+        for (ChatWindow *window : std::as_const(m_chatWindows)) {
+            if (window) {
+                window->setMessageDisplayStyle(m_settings.messageDisplayStyle);
+            }
+        }
+    }
     if (!wasHidingTypingIndicator && m_settings.hideTypingIndicator) {
         for (const QString &peerId : m_peers.keys()) {
             m_chatService->sendTypingState(peerId, false);
@@ -5051,7 +5063,7 @@ ChatWindow *MainWindow::chatWindowFor(const QString &peerId)
         return window;
     }
 
-    window = new ChatWindow(peerId);
+    window = new ChatWindow(peerId, m_settings.messageDisplayStyle);
     window->setHistoryEnabled(m_settings.saveHistory);
     window->setEphemeralModeEnabled(m_settings.clearPrivateChatsOnClose);
     window->setQueuedMessageCount(m_offlineMessages.value(peerId).size());
