@@ -5,6 +5,7 @@
 #include <QMap>
 
 class QCheckBox;
+class QComboBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -24,6 +25,7 @@ struct AppSettings
     QString awayAutoReplyMessage = QStringLiteral("I'm away right now. I'll reply when I'm back.");
     bool directMessageNotifications = true;
     bool publicChatNotifications = true;
+    QString messageDisplayStyle = QStringLiteral("modern");
     QMap<QString, QString> blockedPeers;
     QStringList manualPeerAddresses;
 };
@@ -56,6 +58,7 @@ private:
     QCheckBox *m_hideTypingIndicatorCheck = nullptr;
     QCheckBox *m_awayAutoReplyCheck = nullptr;
     QLineEdit *m_awayAutoReplyEdit = nullptr;
+    QComboBox *m_messageDisplayStyleCombo = nullptr;
     QLabel *m_blockedEmptyLabel = nullptr;
     QLabel *m_manualEmptyLabel = nullptr;
     QListWidget *m_blockedList = nullptr;
