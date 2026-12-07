@@ -24,7 +24,8 @@ class ChatWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    explicit ChatWindow(const QString &peerId, QWidget *parent = nullptr);
+    explicit ChatWindow(const QString &peerId, const QString &messageDisplayStyle = QStringLiteral("modern"), QWidget *parent = nullptr);
+    void setMessageDisplayStyle(const QString &style);
 
     QString peerId() const;
     void setPeerDetails(const QString &name, const QString &status, const QByteArray &avatarData, const QDateTime &lastSeen = QDateTime(), const QColor &themeColor = QColor());
@@ -88,6 +89,7 @@ private:
     QPixmap avatarPixmap(const QByteArray &avatarData) const;
 
     QString m_peerId;
+    QString m_messageDisplayStyle = QStringLiteral("modern");
     QString m_peerName;
     QLabel *m_avatarLabel = nullptr;
     QLabel *m_nameLabel = nullptr;
